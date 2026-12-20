@@ -61,6 +61,19 @@ simmmer serve
 
 Then open http://127.0.0.1:8000/admin.
 
+## Logger simulators in the browser
+
+`simulator/3d/index.html` is the 3D site view: a hotel kitchen, bakery, laundry and forging workshop, each with a logger you can open up. `simulator/index.html` is the engineering view of one logger. Both are single HTML files with no build step; they follow firmware 1.0.0 and show simulated readings only.
+
+They are live at https://simmmer-site.vercel.app (3D view) and https://simmmer-site.vercel.app/engineering. To deploy a change, from the `simulator` folder:
+
+```powershell
+vercel deploy          # preview URL, live site unchanged
+vercel deploy --prod   # update https://simmmer-site.vercel.app
+```
+
+`simulator/vercel.json` makes Vercel serve the 3D page at `/` and the engineering view at `/engineering`. The first time on a new machine, install the CLI (`npm i -g vercel`), run `vercel login`, then `vercel link --project simmmer-site` in `simulator`.
+
 ## Run the tests
 
 ```powershell

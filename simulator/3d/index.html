@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simmmer 3D site simulator</title>
-<meta name="claude:search" content="A 3D model of a commercial kitchen with a heat logger installed beside the gas range: a black globe and a white plate shield on a tripod, with a small electronics box. Orbit around the site, click the box to open it and watch live signals run between the ESP32, clock, SD card and sensors, or click the globe and shield to see them cut open. Also a digital twin, 3D hardware simulator or interactive device explainer, with a heat map, fault scenarios and a serial monitor.">
+<meta name="claude:search" content="A 3D model of a commercial kitchen with a heat logger beside the gas range: a matte black globe and a stacked-plate radiation shield on a tripod, wired to a small IP65 box. Orbit around the site, open the box to watch signals move between the ESP32, clock, SD card and sensors, or cut the globe and shield open. Also a digital twin or 3D hardware simulator, with fault scenarios, a serial monitor and an SD card view.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -12,58 +12,51 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#121416);--ink:light-dark(#14181b,#eef1f3);--mute:light-dark(#56616a,#a3adb4);
 --line:light-dark(#dde2e6,#2b3237);--panel:light-dark(#f3f5f6,#1a1f22);
---scene:#171b1e;--scene2:#242b30;--sink:#eef1f3;--smute:#a3b3bd;
+--scene:#16191c;--scene2:#22292e;--sink:#eef1f3;--smute:#a3b3bd;
 --red:#d7301f;--normal:#2e7d32;--caution:#f2a900;--high:#c62828;--ok:#2e9b45;--blue:#3b8fd9}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{line-height:1.08;margin:0}
-h1{font-size:clamp(28px,3.6vw,44px);font-weight:800}
-h2{font-size:clamp(24px,3vw,34px);font-weight:800}
-h3{font-size:17px;font-weight:600}
-p{margin:.4em 0 0;max-width:70ch}
-a{color:inherit}
-.band{padding:clamp(20px,3vw,44px) max(3vw,16px)}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h3{line-height:1.08;margin:0}
+h1{font-size:clamp(26px,3.2vw,40px);font-weight:800}
+h3{font-size:16px;font-weight:600}
+.band{padding:clamp(16px,2.4vw,32px) max(3vw,16px)}
 .wrap{max-width:1400px;margin:0 auto}
 .dark{background:var(--scene);color:var(--sink)}
-.dark p,.dark .mute{color:var(--smute)}
-.mute{color:var(--mute)}
+.mute{color:var(--smute)}
 .small{font-size:13px}
-.top{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:end;justify-content:space-between}
-.clock b{font-size:28px;font-weight:800;display:block;line-height:1.1;font-variant-numeric:tabular-nums}
-button,select{font:inherit;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 14px;cursor:pointer}
-.dark button,.dark select{background:var(--scene2);border-color:#3a444b;color:var(--sink)}
+.top{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
+.clock{display:flex;align-items:baseline;gap:10px}
+.clock b{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+button,select{font:inherit;min-height:44px;border-radius:8px;border:1px solid #3a444b;background:var(--scene2);color:var(--sink);padding:0 14px;cursor:pointer}
 button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+button:disabled{opacity:.45;cursor:default}
 button:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-button.primary{background:var(--red);border-color:var(--red);color:#fff;font-weight:600;min-width:90px}
+.primary{background:var(--red);border-color:var(--red);color:#fff;font-weight:600;min-width:84px}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .seg{display:inline-flex;border-radius:8px;overflow:hidden;border:1px solid #3a444b}
-.seg button{border:0;border-radius:0;min-width:50px;padding:0 10px}
-.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,360px);gap:16px;margin-top:14px}
+.seg button{border:0;border-radius:0;min-width:52px;padding:0 10px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,340px);gap:14px;margin-top:12px}
 @media(max-width:980px){.main{grid-template-columns:minmax(0,1fr)}}
-.stage{position:relative;height:min(74vh,780px);min-height:420px;border-radius:14px;overflow:hidden;background:#101315;touch-action:none}
+.stage{position:relative;height:min(76vh,800px);min-height:420px;border-radius:14px;overflow:hidden;background:#0f1214;touch-action:none}
 .stage canvas{display:block;width:100%;height:100%}
 .views{position:absolute;left:10px;top:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
-.views button{pointer-events:auto;background:rgba(20,24,27,.82);border-color:rgba(255,255,255,.14);color:#fff;font-size:14px;backdrop-filter:blur(6px)}
+.views button{pointer-events:auto;background:rgba(18,22,25,.8);border-color:rgba(255,255,255,.14);font-size:14px;backdrop-filter:blur(6px)}
 .views button[aria-pressed=true]{background:var(--red);border-color:var(--red)}
-.hint{position:absolute;left:12px;bottom:12px;right:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:end;justify-content:space-between;pointer-events:none}
-.hint .cap{background:rgba(20,24,27,.82);color:#e9eef1;border-radius:10px;padding:8px 12px;font-size:14px;max-width:520px;backdrop-filter:blur(6px)}
-.hint .cap b{display:block;font-size:16px}
-.hint button{pointer-events:auto;background:rgba(20,24,27,.82);border-color:rgba(255,255,255,.14);color:#fff;font-size:14px}
+.cap{position:absolute;left:12px;bottom:12px;max-width:min(460px,calc(100% - 24px));background:rgba(18,22,25,.8);color:#e9eef1;border-radius:10px;padding:7px 12px;font-size:14px;pointer-events:none;backdrop-filter:blur(6px)}
 .labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.tag{position:absolute;left:0;top:0;transform:translate(-50%,-100%);white-space:nowrap;pointer-events:auto;min-height:0;padding:4px 9px;border-radius:7px;font-size:13px;line-height:1.3;background:rgba(18,22,25,.86);color:#fff;border:1px solid rgba(255,255,255,.18);cursor:pointer;will-change:transform}
-.tag::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:14px;background:rgba(255,255,255,.55)}
-.tag.big{font-size:15px;font-weight:600;padding:6px 12px}
+.tag{position:absolute;left:0;top:0;white-space:nowrap;pointer-events:auto;min-height:0;padding:3px 9px;border-radius:6px;font-size:13px;line-height:1.35;background:rgba(18,22,25,.86);color:#fff;border:1px solid rgba(255,255,255,.18);cursor:pointer;will-change:transform}
+.tag::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:12px;background:rgba(255,255,255,.6)}
+.tag.lg{font-size:14px;font-weight:600;padding:5px 11px}
 .tag.lv-normal{background:var(--normal);border-color:var(--normal)}.tag.lv-caution{background:var(--caution);color:#1b1400;border-color:var(--caution)}.tag.lv-high{background:var(--high);border-color:var(--high)}
 .tag.on{background:var(--red);border-color:var(--red)}
-.tag.sel{outline:2px solid #fff}
-.loading{position:absolute;inset:0;display:grid;place-items:center;color:#cfd8de;font-size:16px;text-align:center;padding:20px}
+.loading{position:absolute;inset:0;display:grid;place-items:center;color:#cfd8de;text-align:center;padding:20px}
 .side{display:grid;gap:12px;align-content:start}
 .card{background:var(--scene2);border-radius:12px;padding:12px 14px}
 .big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-.big b{font-size:clamp(44px,5vw,64px);font-weight:800;line-height:1}
-.chip{display:inline-flex;align-items:center;border-radius:999px;padding:3px 12px;font-weight:600;font-size:14px;color:#fff}
+.big b{font-size:clamp(42px,5vw,60px);font-weight:800;line-height:1}
+.chip{display:inline-flex;border-radius:999px;padding:3px 12px;font-weight:600;font-size:14px;color:#fff}
 .chip.normal{background:var(--normal)}.chip.caution{background:var(--caution);color:#1b1400}.chip.high{background:var(--high)}.chip.none{background:#59646c}
 .kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
 .kv div{background:rgba(255,255,255,.05);border-radius:8px;padding:6px 8px}
@@ -75,39 +68,27 @@ button.primary{background:var(--red);border-color:var(--red);color:#fff;font-wei
 .steps{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:2px}
 .steps li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:4px 8px;border-radius:6px;font-size:13px}
 .steps li.on{background:var(--red);color:#fff}
-.steps li .b{font-size:12px;opacity:.8}
-.faults{margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.steps li.skip{opacity:.45}
+.steps .b{font-size:12px;opacity:.8}
+.faults{margin-top:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .faults label{display:grid;gap:4px;font-size:13px;color:var(--smute)}
 .faults select,.faults button{width:100%}
-.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .presets button{font-size:14px}
-.note{font-size:13px;color:var(--smute);margin-top:10px}
-.two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;margin-top:16px}
+.two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px}
 @media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
-.serial,.filebox{background:#0f1315;color:#cfe3d6;font:12.5px/1.5 "JetBrains Mono",ui-monospace,monospace;border-radius:10px;padding:10px 12px;overflow:auto;white-space:pre}
-.serial{height:280px;margin-top:8px}.filebox{height:150px;margin-top:8px}
-.serial .row{color:#8ea596}.serial .warn{color:#ffcf5c}.serial .err{color:#ff8a7a}.serial .boot{color:#8fd3ff}.serial .ok{color:#7be08e}
+.term,.filebox{background:#0f1315;color:#cfe3d6;font:12.5px/1.5 "JetBrains Mono",ui-monospace,monospace;border-radius:10px;padding:10px 12px;overflow:auto;white-space:pre}
+.term{height:300px;margin-top:8px}.filebox{height:140px;margin-top:8px}
+.term .row{color:#8ea596}.term .warn{color:#ffcf5c}.term .err{color:#ff8a7a}.term .boot{color:#8fd3ff}.term .ok{color:#7be08e}
 .files{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.files button{font-size:13px;min-height:36px}
-.hours{display:grid;gap:4px;margin-top:8px}
-.hours div{display:grid;grid-template-columns:52px minmax(0,1fr) 92px;gap:8px;align-items:center;font-size:13px}
-.track{background:var(--line);border-radius:4px;height:18px;position:relative;overflow:hidden}
-.fill{position:absolute;inset:0 auto 0 0;border-radius:4px}
-.fill.normal{background:var(--normal)}
-.fill.caution{background:repeating-linear-gradient(45deg,var(--caution) 0 6px,#ffd45c 6px 9px)}
-.fill.high{background:repeating-linear-gradient(45deg,var(--high) 0 5px,#e2574f 5px 8px)}
-.fill.sparse{background:repeating-linear-gradient(90deg,#8a959c 0 3px,transparent 3px 7px)}
-.msg{background:#e7f6e9;color:#13261a;border-radius:12px 12px 12px 4px;padding:12px 14px;white-space:pre-wrap;font-size:15px;max-width:460px;margin-top:8px}
-.alerts{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px}
-.alerts li{border-left:4px solid var(--caution);padding:4px 10px;background:var(--panel);font-size:14px}
-.alerts li.bad{border-color:var(--high)}.alerts li.fine{border-color:var(--ok)}
+.files button{font-size:13px;min-height:36px;background:var(--panel);color:var(--ink);border-color:var(--line)}
+.files button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
 .log{display:grid;gap:6px;margin-top:8px;font-size:13px}
-.log div{display:grid;grid-template-columns:56px minmax(0,1fr);gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.log div{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
 .log code{font:12px/1.45 "JetBrains Mono",monospace;overflow-wrap:anywhere}
-.legend{display:flex;align-items:center;gap:8px;font-size:12px;color:#dfe6ea}
-.legend i{display:block;width:120px;height:8px;border-radius:4px;background:linear-gradient(90deg,#2e7dd1,#2e9b45 35%,#f2a900 60%,#c62828 85%,#7a0b0b)}
+.alert{border-left:4px solid var(--ok);padding:4px 10px;background:var(--panel);font-size:14px;margin-top:8px}
+.alert.bad{border-color:var(--high)}.alert.warn{border-color:var(--caution)}
 @media(max-width:600px){.stage{height:66vh;min-height:380px}.tag{font-size:12px}.kv strong{font-size:16px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -117,32 +98,27 @@ button.primary{background:var(--red);border-color:var(--red);color:#fff;font-wei
   <div class="top">
     <div>
       <h1>Simmmer 3D site simulator</h1>
-      <p>A logger beside the gas range in a working kitchen, running firmware 1.0.0. Drag to look around, click the device to go closer, click again to open it.</p>
+      <p class="mute small" style="margin:4px 0 0">Logger SIM-07 beside the gas range, kitchen K-01. Drag to look around; click the logger to go closer.</p>
     </div>
-    <div class="clock"><b id="clk">--:--</b><span id="clkd" class="mute">Tuesday 2 Mar 2027 · IST</span></div>
+    <div class="clock"><b id="clk">--:--</b><span id="clkd" class="mute">Tue 2 Mar · IST</span></div>
   </div>
 
-  <div class="bar" style="margin-top:14px" role="group" aria-label="Time controls">
+  <div class="bar" style="margin-top:12px" role="group" aria-label="Time controls">
     <button id="play" class="primary">Pause</button>
     <div class="seg" role="group" aria-label="Speed">
-      <button data-sp="1">1×</button><button data-sp="10">10×</button><button data-sp="60">60×</button><button data-sp="300">300×</button><button data-sp="1800">1800×</button>
+      <button data-sp="1">1×</button><button data-sp="10">10×</button><button data-sp="60">60×</button><button data-sp="600">600×</button>
     </div>
     <button id="skipup">Skip to next upload</button>
-    <button id="heat" aria-pressed="true">Heat map</button>
-    <span class="small mute" id="spnote">60×: one logger minute per second</span>
   </div>
 
   <div class="main">
     <div class="stage" id="stage">
-      <div class="loading" id="loading">Loading the 3D engine…</div>
+      <div class="loading" id="loading">Loading 3D…</div>
       <div class="labels" id="labels"></div>
       <div class="views" role="group" aria-label="Camera views">
-        <button data-v="site">Site</button><button data-v="device">Device</button><button data-v="box">Open the box</button><button data-v="globe">Globe cut-away</button><button data-v="shield">Shield cut-away</button>
+        <button data-v="site">Site</button><button data-v="device">Logger</button><button data-v="box">Inside the box</button><button data-v="globe">Globe</button><button data-v="shield">Shield</button>
       </div>
-      <div class="hint">
-        <div class="cap" id="cap"><b>Kitchen site</b>Drag to orbit, scroll or pinch to zoom. Click the logger on its tripod.</div>
-        <div class="legend" id="legend"><i></i><span>Heat map: WBGT estimate, illustration</span></div>
-      </div>
+      <div class="cap" id="cap"></div>
     </div>
 
     <div class="side">
@@ -156,92 +132,76 @@ button.primary{background:var(--red);border-color:var(--red);color:#fff;font-wei
         </div>
       </div>
       <div class="card rows">
-        <div><span>Firmware</span><b id="sFw">--</b></div>
+        <div><span>Logger</span><b id="sFw">--</b></div>
         <div><span>Next upload</span><em id="sUp">--</em></div>
-        <div><span>Rows waiting on SD</span><em id="sQ">--</em></div>
-        <div><span>Clock (DS3231)</span><em id="sClk">--</em></div>
+        <div><span>Rows waiting</span><em id="sQ">--</em></div>
+        <div><span>Clock</span><em id="sClk">--</em></div>
         <div><span>Battery</span><em id="sBat">--</em></div>
-        <div><span>Last server answer</span><em id="sSrv">--</em></div>
+        <div><span>Server</span><em id="sSrv">--</em></div>
       </div>
-      <div class="card" id="selCard">
-        <h3 id="selName">Last wake, slowed down</h3>
-        <p class="small mute" id="selText">Each minute the ESP32 wakes for under a second. The model replays it slowly so you can follow it. Open the box to see the signals.</p>
+      <div class="card">
+        <h3 id="selName">Wake cycle</h3>
+        <p class="small mute" id="selText" style="margin:4px 0 0" hidden></p>
         <ol class="steps" id="steps"></ol>
       </div>
     </div>
   </div>
 
-  <h3 style="margin-top:20px">Break things</h3>
   <div class="faults">
     <label>Site Wi-Fi<select id="fWifi"><option value="on">Working</option><option value="off">Down</option></select></label>
-    <label>Server<select id="fSrv"><option value="ok">Working</option><option value="down">Down (503)</option><option value="token">Wrong token (403)</option><option value="lost">Replies lost (timeout)</option></select></label>
-    <label>Globe probe<select id="fGlobe"><option value="on">Connected</option><option value="off">Knocked loose</option></select></label>
-    <label>Air sensor (SHT31)<select id="fSht"><option value="on">Connected</option><option value="off">Unplugged</option></select></label>
-    <label>Clock coin cell<select id="fCoin"><option value="on">CR2032 good</option><option value="off">Dead</option></select></label>
-    <label>Power<select id="fPow"><option value="usb">USB charger + cell</option><option value="bat">Cell only (18650)</option></select></label>
-    <label>Fan near stove<select id="fFan"><option value="off">Off</option><option value="on">On</option></select></label>
-    <label>Stove use<select id="fStove"><option value="auto">Follow the shift</option><option value="0">Off</option><option value="0.5">Half</option><option value="1">Full</option></select></label>
-    <label>Power cut<button id="cut">Cut power 20 min</button></label>
-    <label>Battery<button id="swap">Fit a charged cell</button></label>
+    <label>Server<select id="fSrv"><option value="ok">Working</option><option value="down">Down (503)</option><option value="token">Wrong token (403)</option><option value="lost">Replies lost</option></select></label>
+    <label>Globe probe<select id="fGlobe"><option value="on">Connected</option><option value="off">Loose</option></select></label>
+    <label>Air sensor<select id="fSht"><option value="on">Connected</option><option value="off">Unplugged</option></select></label>
+    <label>Clock coin cell<select id="fCoin"><option value="on">Good</option><option value="off">Dead</option></select></label>
+    <label>Power<select id="fPow"><option value="usb">USB + cell</option><option value="bat">Cell only</option></select></label>
+    <label>Stove<select id="fStove"><option value="auto">Follow the shift</option><option value="0">Off</option><option value="0.5">Half</option><option value="1">Full</option></select></label>
+    <label>Power cut<button id="cut">Cut 20 min</button></label>
+    <label>Battery<button id="swap">Fit charged cell</button></label>
   </div>
   <div class="presets" role="group" aria-label="Scenarios">
-    <span class="small mute" style="align-self:center">Scenarios:</span>
     <button data-sc="normal">Normal day</button>
     <button data-sc="rush">Lunch rush</button>
     <button data-sc="wifi">Wi-Fi down 3 h</button>
     <button data-sc="server">Server down 1 h</button>
-    <button data-sc="token">Wrong token</button>
-    <button data-sc="coin">Site power cut, dead coin cell</button>
-    <button data-sc="probe">Globe knocked loose</button>
+    <button data-sc="coin">Power cut, dead coin cell</button>
+    <button data-sc="probe">Globe probe loose</button>
     <button data-sc="flat">Cell running flat</button>
   </div>
-  <p class="note">Everything here is simulated: the kitchen and its temperatures come from a model, and the heat map is an illustration spread out from the one logger reading. The logger logic follows firmware 1.0.0 and the server rules. Sizes follow the build guide: globe 50 mm at 1.1 m, shield about 25 cm away, box at 0.65 m.</p>
 </div>
 </section>
 
 <section class="band">
-<div class="wrap">
-  <h2>What the logger and the server see</h2>
-  <div class="two">
-    <div>
-      <h3>Serial monitor, 115200 baud</h3>
-      <div class="serial" id="serial" tabindex="0" aria-label="Serial monitor output"></div>
-      <h3 style="margin-top:18px">SD card</h3>
-      <div class="files" id="files" role="group" aria-label="Files on the SD card"></div>
-      <div class="filebox" id="filebox" tabindex="0" aria-label="File contents, last lines"></div>
-      <p class="small mute" id="fileinfo"></p>
-    </div>
-    <div>
-      <h3>Hourly WBGT on the server, shift 9 AM–6 PM</h3>
-      <div class="hours" id="hours"></div>
-      <h3 style="margin-top:18px">Team alerts</h3>
-      <ul class="alerts" id="alerts"></ul>
-      <h3 style="margin-top:18px">Evening plan for the shift-setter</h3>
-      <p class="small mute">Preview from today's received hours in place of tomorrow's forecast.</p>
-      <div class="msg" id="plan"></div>
-      <h3 style="margin-top:18px">Upload requests</h3>
-      <div class="log" id="reqs"></div>
-    </div>
+<div class="wrap two">
+  <div>
+    <h3>Serial monitor</h3>
+    <div class="term" id="serial" tabindex="0" aria-label="Serial monitor output"></div>
   </div>
-  <p class="small mute" style="margin-top:20px">Prefer flat diagrams? The <a href="https://claude.ai/artifact/6SGaS5qKHTRe2VdYU46ux6">engineering view</a> shows the same logger as a circuit drawing with the parts list.</p>
+  <div>
+    <h3>SD card</h3>
+    <div class="files" id="files" role="group" aria-label="Files on the SD card"></div>
+    <div class="filebox" id="filebox" tabindex="0" aria-label="File contents, last lines"></div>
+    <h3 style="margin-top:16px">Uploads</h3>
+    <div id="alert" class="alert"></div>
+    <div class="log" id="reqs"></div>
+  </div>
 </div>
+<p class="wrap small" style="color:var(--mute);margin-top:16px">Simulated site and readings. Device behaviour follows firmware 1.0.0.</p>
 </section>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/geometries/RoundedBoxGeometry.js"></script>
 <script>
 {
-// =================================================================== simulation (same rules as firmware 1.0.0)
+// =================================================================== simulation (firmware 1.0.0 rules)
 const IST = 19800, DEVICE = 'SIM-07', FW = '1.0.0';
 const UPLOAD_EVERY = 15, CHUNK_ROWS = 200, MAX_CHUNKS = 10, WIFI_MIN_VBAT = 3.45;
-const EARLIEST = 1767225600;
-const K = 0.10, C = 0.60, CAUTION = 29, HIGH = 32;
+const EARLIEST = 1767225600, K = 0.10, C = 0.60, CAUTION = 29, HIGH = 32;
 const OUTBOX = '/outbox.csv', POS = '/outbox.pos', STATE = '/state.txt', UNSYNCED = '/unsynced.csv';
 const SLEEP_MA = 8, CELL_MAH = 2500;
-const START = Date.UTC(2027, 2, 1, 0, 0) / 1000;
-const OPEN = Date.UTC(2027, 2, 2, 6, 10) / 1000;
-const WEEK = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const START = Date.UTC(2027, 2, 1, 0, 0) / 1000, OPEN = Date.UTC(2027, 2, 2, 6, 10) / 1000;
+const WEEK = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const $ = s => document.querySelector(s);
 const pad = n => String(n).padStart(2, '0');
 let seed = 7;
@@ -251,10 +211,9 @@ const iso = e => { const d = new Date(e * 1000); return `${d.getUTCFullYear()}-$
 const fmt = (v, dp) => (v == null || !isFinite(v) || v < -60 || v > 150) ? 'nan' : v.toFixed(dp);
 const local = t => new Date((t + IST) * 1000);
 const hm = t => { const d = local(t); return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`; };
-const ampm = (h, m) => { const h12 = h % 12 || 12, s = h < 12 ? 'AM' : 'PM'; return m ? `${h12}:${pad(m)} ${s}` : `${h12} ${s}`; };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const stull = (ta, rh) => ta * Math.atan(0.151977 * Math.sqrt(rh + 8.313659)) + Math.atan(ta + rh) - Math.atan(rh - 1.676331) + 0.00391838 * rh ** 1.5 * Math.atan(0.023101 * rh) - 4.686035;
-const wbgtOf = (ta, rh, tg, k = K, c = C) => (isFinite(ta) && isFinite(rh) && isFinite(tg)) ? 0.7 * (stull(ta, Math.min(100, Math.max(0, rh))) + k * (tg - ta) + c) + 0.3 * tg : NaN;
+const wbgtOf = (ta, rh, tg) => (isFinite(ta) && isFinite(rh) && isFinite(tg)) ? 0.7 * (stull(ta, Math.min(100, Math.max(0, rh))) + K * (tg - ta) + C) + 0.3 * tg : NaN;
 const levelOf = w => !isFinite(w) ? 'none' : w >= HIGH ? 'high' : w >= CAUTION ? 'caution' : 'normal';
 const LEVEL_NAME = { normal: 'Normal', caution: 'Caution', high: 'High heat', none: 'No reading' };
 const rhFrom = (t, td) => Math.min(100, 100 * Math.exp(17.625 * td / (243.04 + td)) / Math.exp(17.625 * t / (243.04 + t)));
@@ -263,38 +222,36 @@ const classify = c => c >= 200 && c < 300 ? 'advance' : (c === 401 || c === 403)
 const shouldConnect = (seq, every, ok) => seq === 0 ? true : !ok ? seq % 5 === 0 : seq % every === 0;
 const formatRow = r => [r.dev, r.seq, iso(r.epoch), fmt(r.ta, 2), fmt(r.rh, 1), fmt(r.tg, 2), fmt(r.vbat, 2), r.fw].join(',');
 
-const F = { wifi: true, srv: 'ok', globe: true, sht: true, coin: true, pow: 'usb', fan: false, stove: 'auto' };
+const F = { wifi: true, srv: 'ok', globe: true, sht: true, coin: true, pow: 'usb', stove: 'auto' };
 let S;
 function fresh() {
   seed = 7;
   S = {
-    t: START, speed: 60, playing: true, heat: true,
+    t: START, speed: 60, playing: true,
     env: { ta: 27, td: 14, tg: 27.5, stove: 0 }, soc: 0.9,
     dev: { on: true, cold: false, seq: 7200, seqRecovered: true, rtcLost: false, sysValid: true, bootT: 0, offUntil: 0, brown: false },
     sd: { [STATE]: ['7185'] },
     srv: { seen: new Set(), rows: [], reqs: [], lastSeen: 0, lastVbat: NaN, lastAnswer: '--' },
-    serial: [], trace: [], wakes: [], events: [], lastWake: null, file: OUTBOX
+    serial: [], trace: [], events: [], lastWake: null, file: OUTBOX
   };
 }
 function stoveAt(t) {
   if (F.stove !== 'auto') return +F.stove;
-  const d = local(t), dow = d.getUTCDay(), h = d.getUTCHours() + d.getUTCMinutes() / 60;
-  if (dow === 0) return 0.03;
+  const d = local(t), h = d.getUTCHours() + d.getUTCMinutes() / 60;
+  if (d.getUTCDay() === 0) return 0.03;
   const segs = [[6.5,0.02],[9,0.15],[11.5,0.5],[14.5,1],[16.5,0.35],[18,0.7],[24,0.05]];
   let s = 0.02; for (const [end, v] of segs) { if (h < end) { s = v; break; } }
   return s * (0.9 + 0.2 * Math.sin(t / 900));
 }
 function stepEnv(t) {
   const d = local(t), h = d.getUTCHours() + d.getUTCMinutes() / 60;
-  const day = Math.floor((t + IST) / 86400), dv = Math.sin(day * 12.9898) * 1.2;
-  const s = stoveAt(t), fan = F.fan ? 0.7 : 1;
+  const day = Math.floor((t + IST) / 86400), dv = Math.sin(day * 12.9898) * 1.2, s = stoveAt(t);
   const out = 27 + dv + 6 * Math.sin(2 * Math.PI * (h - 9) / 24);
-  const taEq = out + 1.5 + 7 * s * fan, tdEq = 13 + 4 * s, tgEq = taEq + 0.8 + 10 * s * fan;
-  const E = S.env;
+  const taEq = out + 1.5 + 7 * s, tdEq = 13 + 4 * s, tgEq = taEq + 0.8 + 10 * s, E = S.env;
   E.ta += (taEq - E.ta) * (1 - Math.exp(-1 / 20));
   E.td += (tdEq - E.td) * (1 - Math.exp(-1 / 15));
   E.tg += (tgEq - E.tg) * (1 - Math.exp(-1 / 6));
-  E.stove = s; E.out = out;
+  E.stove = s;
 }
 const sdAppend = (f, line) => (S.sd[f] = S.sd[f] || []).push(line);
 const sdNum = f => S.sd[f] && S.sd[f].length ? parseInt(S.sd[f][0], 10) : null;
@@ -315,17 +272,16 @@ function serverPost(rows, t) {
       if (S.srv.seen.has(ts)) { dup++; continue; }
       S.srv.seen.add(ts); acc++;
       const num = x => x === 'nan' ? NaN : +x;
-      S.srv.rows.push({ ts, ta: num(p[3]), rh: num(p[4]), tg: num(p[5]), vbat: num(p[6]) });
+      S.srv.rows.push({ ts, ta: num(p[3]), rh: num(p[4]), tg: num(p[5]) });
       last = last == null || ts > last ? ts : last;
       S.srv.lastVbat = num(p[6]);
     }
     S.srv.lastSeen = t;
     r.body = JSON.stringify({ accepted: acc, duplicates: dup, rejected: rej, last_ts: last ? iso(last) : null });
     r.code = F.srv === 'lost' ? -11 : 200;
-    if (F.srv === 'lost') r.note = 'stored, reply lost on the way back';
   }
-  S.srv.reqs.unshift(r); S.srv.reqs.length = Math.min(S.srv.reqs.length, 12);
-  S.srv.lastAnswer = r.code > 0 ? `HTTP ${r.code} at ${hm(t)}` : `timeout at ${hm(t)}`;
+  S.srv.reqs.unshift(r); S.srv.reqs.length = Math.min(S.srv.reqs.length, 6);
+  S.srv.lastAnswer = r.code > 0 ? `HTTP ${r.code} at ${hm(t)}` : `no reply at ${hm(t)}`;
   return r;
 }
 function readClock(t) {
@@ -336,53 +292,48 @@ function readClock(t) {
 }
 function wake(t) {
   const D = S.dev, ph = [];
-  const P = (k, name, ms, mA, bus, note = '', skip = false) => ph.push({ k, name, ms, mA, bus, note, skip });
+  const P = (k, name, ms, mA, note = '', skip = false) => ph.push({ k, name, ms, mA, note, skip });
   if (D.cold) {
     D.cold = false;
     serial(`Simmmer logger ${FW}  device ${DEVICE}`, 'boot');
     serial('storage ok, upload to https://api.example.org/v1/readings', 'boot');
     serial(`SHT31 ${F.sht ? 'ok' : 'MISSING'}, DS18B20 ${F.globe ? 1 : 0} found, DS3231 ${D.rtcLost ? 'lost time' : 'ok'}`, 'boot');
   }
-  P('wake', 'Wake from deep sleep (timer)', 120, 40, null);
-  P('conv', 'Start globe conversion (DS18B20)', 5, 42, '1w');
-  P('sht', 'Read air temperature and humidity (SHT31)', 30, 45, 'i2c', F.sht ? '' : 'no answer');
+  P('wake', 'Wake (timer)', 120, 40);
+  P('conv', 'Start globe reading', 5, 42);
+  P('sht', 'Read air sensor', 30, 45, F.sht ? '' : 'no answer');
   if (!D.seqRecovered) { const s = sdNum(STATE); if (s != null) D.seq = s + UPLOAD_EVERY; D.seqRecovered = true; }
   let [epoch, ok] = readClock(t);
-  P('rtc', 'Read the clock (DS3231)', 5, 45, 'i2c', D.rtcLost ? 'lost time' : '');
-  P('wait', 'Wait for the globe conversion', 600, 30, null);
+  P('rtc', 'Read clock', 5, 45, D.rtcLost ? 'lost time' : '');
+  P('wait', 'Wait for globe probe', 600, 30);
   const E = S.env;
   const ta = F.sht ? E.ta + 0.1 + gauss() * 0.1 : NaN;
   const rh = F.sht ? rhFrom(E.ta, E.td) + gauss() * 1.0 : NaN;
   const tg = F.globe ? E.tg + gauss() * 0.15 : -127;
-  P('globe', 'Read globe temperature', 15, 45, '1w', F.globe ? '' : 'not found: -127 → nan');
+  P('globe', 'Read globe temperature', 15, 45, F.globe ? '' : 'not found');
   const vbat = cellV(S.soc);
-  P('adc', 'Read battery voltage (GPIO34)', 2, 45, 'adc');
-  const canUp = vbat >= WIFI_MIN_VBAT;
-  const connect = canUp && shouldConnect(D.seq, UPLOAD_EVERY, ok);
+  P('adc', 'Read battery', 2, 45);
+  const canUp = vbat >= WIFI_MIN_VBAT, connect = canUp && shouldConnect(D.seq, UPLOAD_EVERY, ok);
   let wifiUp = false;
-  const wifi = () => { if (F.wifi) { P('wifi', 'Connect to Wi-Fi', 2400, 150, 'rf'); return true; } P('wifi', 'Connect to Wi-Fi', 10000, 120, 'rf', 'no network: 10 s timeout'); return false; };
-  const ntp = () => { P('ntp', 'NTP time check', 350, 130, 'rf'); D.sysValid = true; if (D.rtcLost) { D.rtcLost = false; serial('clock: set by NTP, DS3231 corrected', 'ok'); } return true; };
+  const wifi = () => { if (F.wifi) { P('wifi', 'Connect Wi-Fi', 2400, 150); return true; } P('wifi', 'Connect Wi-Fi', 10000, 120, 'no network'); return false; };
+  const ntp = () => { P('ntp', 'Check time (NTP)', 350, 130); D.sysValid = true; if (D.rtcLost) { D.rtcLost = false; serial('clock: set by NTP, DS3231 corrected', 'ok'); } return true; };
   if (connect && !ok) { wifiUp = wifi(); if (wifiUp && ntp()) [epoch, ok] = readClock(t); }
   const row = formatRow({ dev: DEVICE, seq: D.seq, epoch, ta, rh, tg, vbat, fw: FW });
   serial(row, 'row');
   if (ok) { sdAppend(dailyName(epoch), row); sdAppend(OUTBOX, row); } else sdAppend(UNSYNCED, row);
-  P('sd', ok ? 'Write row to SD card' : 'Write row to /unsynced.csv (no clock)', 40, 75, 'spi');
+  P('sd', ok ? 'Save row to SD card' : 'Save row (no clock)', 40, 75);
   if (connect) {
     if (!wifiUp) wifiUp = wifi();
     if (wifiUp) { if (ntp()) [epoch, ok] = readClock(t); if (ok) uploadOutbox(t, P); }
     else serial('wifi: not connected; rows stay queued', 'warn');
     sdWrite(STATE, D.seq);
-  } else {
-    P('wifi', 'Wi-Fi upload', 0, 0, 'rf', !canUp ? 'battery low: logging only' : 'not this wake', true);
-  }
-  P('sleep', 'Sleep until the next minute', 20, 40, null);
+  } else P('wifi', 'Upload', 0, 0, !canUp ? 'battery low' : 'not this minute', true);
+  P('sleep', 'Sleep', 20, 40);
   D.seq++;
+  S.lastWake = { t, ph, id: (S.lastWake ? S.lastWake.id : 0) + 1 };
+  S.trace.push({ t, ta, rh, tg: tg === -127 ? NaN : tg, w: wbgtOf(ta, rh, tg === -127 ? NaN : tg) });
   const ms = ph.reduce((a, p) => a + p.ms, 0);
-  const mAs = ph.reduce((a, p) => a + p.ms / 1000 * p.mA, 0) + Math.max(0, 60 - ms / 1000) * SLEEP_MA;
-  S.lastWake = { t, ph, ms, connect, id: (S.lastWake ? S.lastWake.id : 0) + 1 };
-  S.wakes.push({ t, mAs }); if (S.wakes.length > 1500) S.wakes.splice(0, 300);
-  S.trace.push({ t, ta, rh, tg: tg === -127 ? NaN : tg, w: wbgtOf(ta, rh, tg === -127 ? NaN : tg), ok });
-  return mAs;
+  return ph.reduce((a, p) => a + p.ms / 1000 * p.mA, 0) + Math.max(0, 60 - ms / 1000) * SLEEP_MA;
 }
 function uploadOutbox(t, P) {
   const ob = S.sd[OUTBOX];
@@ -393,8 +344,7 @@ function uploadOutbox(t, P) {
     const rows = ob.slice(pos, pos + CHUNK_ROWS);
     if (!rows.length) { delete S.sd[OUTBOX]; delete S.sd[POS]; serial(`upload: queue empty, ${sent} rows sent`, 'ok'); return; }
     const r = serverPost(rows, t);
-    const dur = F.srv === 'lost' ? 15000 : F.srv === 'ok' ? (first ? 1500 : 700) : 600;
-    P('post', `Upload ${rows.length} rows (HTTPS)`, dur, 150, 'rf', r.code > 0 ? `HTTP ${r.code}` : 'reply lost: 15 s timeout');
+    P('post', `Upload ${rows.length} rows`, F.srv === 'lost' ? 15000 : F.srv === 'ok' ? (first ? 1500 : 700) : 600, 150, r.code > 0 ? `HTTP ${r.code}` : 'no reply');
     first = false;
     if (r.code > 0 && (r.code < 200 || r.code >= 300)) serial(`upload: HTTP ${r.code} ${r.body}`, 'err');
     const a = classify(r.code);
@@ -404,25 +354,17 @@ function uploadOutbox(t, P) {
   serial(`upload: ${sent} rows sent, more waiting for the next cycle`, 'ok');
 }
 function powerOff(t, minutes) { const D = S.dev; D.on = false; D.offUntil = minutes ? t + minutes * 60 : Infinity; }
-function powerOn(t) {
-  const D = S.dev;
-  D.on = true; D.cold = true; D.brown = false;
-  D.seq = 0; D.seqRecovered = false; D.sysValid = false; D.bootT = t;
-  if (!F.coin) D.rtcLost = true;
-  serial('', '');
-}
+function powerOn(t) { const D = S.dev; D.on = true; D.cold = true; D.brown = false; D.seq = 0; D.seqRecovered = false; D.sysValid = false; D.bootT = t; if (!F.coin) D.rtcLost = true; serial('', ''); }
 function minute(t) {
   stepEnv(t);
   for (const e of S.events.filter(e => e.at <= t)) e.fn(t);
   S.events = S.events.filter(e => e.at > t);
   const D = S.dev;
   if (!D.on && t >= D.offUntil) powerOn(t);
-  if (!D.on) { S.trace.push({ t, off: true }); S.wakes.push({ t, mAs: 0 }); return; }
+  if (!D.on) { S.trace.push({ t, off: true }); return; }
   const mAs = wake(t);
-  if (F.pow === 'bat') {
-    S.soc = Math.max(0, S.soc - mAs / 3600 / CELL_MAH);
-    if (cellV(S.soc) < 3.2) { powerOff(t, 0); D.brown = true; serial('', ''); }
-  } else S.soc = Math.min(1, S.soc + 0.004);
+  if (F.pow === 'bat') { S.soc = Math.max(0, S.soc - mAs / 3600 / CELL_MAH); if (cellV(S.soc) < 3.2) { powerOff(t, 0); D.brown = true; serial('', ''); } }
+  else S.soc = Math.min(1, S.soc + 0.004);
   if (S.trace.length > 3000) S.trace.splice(0, 600);
 }
 function advanceTo(target) { let m = Math.floor(S.t / 60) * 60 + 60; while (m <= target) { minute(m); m += 60; } S.t = target; }
@@ -430,17 +372,16 @@ const later = (mins, fn) => S.events.push({ at: Math.floor(S.t / 60) * 60 + mins
 function setF(k, v) { F[k] = v; syncControls(); }
 function nextLocal(h, m) { const d = local(S.t); let t = Math.floor(S.t) - (d.getUTCHours() * 3600 + d.getUTCMinutes() * 60 + d.getUTCSeconds()) + h * 3600 + m * 60; if (t <= S.t) t += 86400; return t; }
 const SC = {
-  normal: () => { Object.assign(F, { wifi: true, srv: 'ok', globe: true, sht: true, coin: true, pow: 'usb', fan: false, stove: 'auto' }); },
+  normal: () => Object.assign(F, { wifi: true, srv: 'ok', globe: true, sht: true, coin: true, pow: 'usb', stove: 'auto' }),
   rush: () => { SC.normal(); advanceTo(nextLocal(11, 50)); },
   wifi: () => { setF('wifi', false); later(180, () => setF('wifi', true)); },
   server: () => { setF('srv', 'down'); later(60, () => setF('srv', 'ok')); },
-  token: () => { setF('srv', 'token'); },
   coin: () => { setF('coin', false); setF('wifi', false); powerOff(S.t, 20); later(31, () => setF('wifi', true)); },
   probe: () => { setF('globe', false); later(45, () => setF('globe', true)); },
   flat: () => { setF('pow', 'bat'); S.soc = 0.12; }
 };
 
-// =================================================================== slowed-down replay of the last wake
+// =================================================================== slowed replay of the last wake
 const BUS_OF = { conv: '1w', sht: 'i2c', rtc: 'i2c', globe: '1w', adc: 'adc', sd: 'spi', wifi: 'rf', ntp: 'rf', post: 'rf' };
 const PARTS_OF = { wake: ['esp'], conv: ['esp', 'term'], sht: ['esp', 'term'], rtc: ['esp', 'rtc'], wait: ['esp'], globe: ['esp', 'term'], adc: ['esp', 'div'], sd: ['esp', 'sd'], wifi: ['esp'], ntp: ['esp'], post: ['esp'], sleep: ['esp'] };
 let R = null;
@@ -449,7 +390,7 @@ function replayTick(now) {
   if (!S.dev.on) { R = null; return null; }
   if (lw && (!R || (now - R.start > R.total && R.id !== lw.id))) {
     const ph = lw.ph.filter(p => !p.skip).map(p => ({ ...p, vis: Math.min(1600, 220 + p.ms * 0.3) }));
-    R = { id: lw.id, start: now, ph, all: lw.ph, t: lw.t, total: ph.reduce((a, p) => a + p.vis, 0), connect: lw.connect };
+    R = { id: lw.id, start: now, ph, all: lw.ph, t: lw.t, total: ph.reduce((a, p) => a + p.vis, 0) };
   }
   if (!R) return null;
   let el = now - R.start, acc = 0;
@@ -457,36 +398,35 @@ function replayTick(now) {
   return null;
 }
 
-// =================================================================== HTML panels
+// =================================================================== panels
+const lastRow = () => S.trace[S.trace.length - 1] || {};
 function renderHud(active) {
   const d = local(S.t);
-  $('#clk').textContent = `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
-  $('#clkd').textContent = `${WEEK[d.getUTCDay()]} ${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${d.getUTCFullYear()} · IST`;
-  const last = S.trace[S.trace.length - 1] || {}, D = S.dev;
-  const w = last.off ? NaN : last.w, lv = levelOf(w);
+  $('#clk').textContent = `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+  $('#clkd').textContent = `${WEEK[d.getUTCDay()]} ${d.getUTCDate()} ${MON[d.getUTCMonth()]} · IST`;
+  const last = lastRow(), D = S.dev, w = last.off ? NaN : last.w, lv = levelOf(w);
   $('#wbgt').textContent = isFinite(w) ? w.toFixed(1) : '--';
   const chip = $('#lvl'); chip.className = 'chip ' + lv; chip.textContent = last.off ? 'Logger off' : LEVEL_NAME[lv];
-  $('#vTa').textContent = isFinite(last.ta) ? last.ta.toFixed(1) + ' °C' : 'nan';
-  $('#vRh').textContent = isFinite(last.rh) ? last.rh.toFixed(0) + ' %' : 'nan';
-  $('#vTg').textContent = isFinite(last.tg) ? last.tg.toFixed(1) + ' °C' : 'nan';
-  $('#sFw').textContent = !D.on ? (D.brown ? 'off: cell flat' : 'off: no power') : active ? active.name : 'deep sleep';
-  const toUp = UPLOAD_EVERY - (D.seq % UPLOAD_EVERY);
-  $('#sUp').textContent = !D.on ? '--' : cellV(S.soc) < WIFI_MIN_VBAT ? 'skipped: battery low' : `in ${toUp} min${D.rtcLost ? ' (clock first)' : ''}`;
+  $('#vTa').textContent = isFinite(last.ta) ? last.ta.toFixed(1) + ' °C' : '--';
+  $('#vRh').textContent = isFinite(last.rh) ? last.rh.toFixed(0) + ' %' : '--';
+  $('#vTg').textContent = isFinite(last.tg) ? last.tg.toFixed(1) + ' °C' : '--';
+  $('#sFw').textContent = !D.on ? (D.brown ? 'Off: cell flat' : 'Off: no power') : active ? active.name : 'Asleep';
+  $('#sUp').textContent = !D.on ? '--' : cellV(S.soc) < WIFI_MIN_VBAT ? 'Paused: battery low' : `in ${UPLOAD_EVERY - (D.seq % UPLOAD_EVERY)} min`;
   const ob = S.sd[OUTBOX] || [], pos = sdNum(POS) || 0;
-  $('#sQ').textContent = `${Math.max(0, ob.length - pos)}${S.sd[UNSYNCED] ? ` + ${S.sd[UNSYNCED].length} unsynced` : ''}`;
-  $('#sClk').textContent = D.rtcLost ? (D.sysValid ? 'set by NTP' : 'LOST: rows not uploadable') : 'synced, UTC';
+  $('#sQ').textContent = `${Math.max(0, ob.length - pos)}${S.sd[UNSYNCED] ? ` + ${S.sd[UNSYNCED].length} without time` : ''}`;
+  $('#sClk').textContent = D.rtcLost ? (D.sysValid ? 'Set by NTP' : 'Lost') : 'OK';
   const v = cellV(S.soc);
-  $('#sBat').textContent = F.pow === 'usb' ? `${v.toFixed(2)} V, on USB` : `${v.toFixed(2)} V, ${Math.round(S.soc * 100)}%${v < WIFI_MIN_VBAT ? ', Wi-Fi off' : ''}`;
+  $('#sBat').textContent = F.pow === 'usb' ? `${v.toFixed(2)} V, on USB` : `${v.toFixed(2)} V, ${Math.round(S.soc * 100)}%`;
   $('#sSrv').textContent = S.srv.lastAnswer;
 }
-let stepsKey = '';
+let stepsKey = '', selected = null;
 function renderSteps(active) {
   if (selected) return;
   const key = (R ? R.id : 0) + '|' + (active ? active.k + active.name : '');
   if (key === stepsKey) return; stepsKey = key;
   if (!R) { $('#steps').innerHTML = ''; return; }
-  $('#selName').textContent = `Wake at ${hm(R.t)}, slowed down`;
-  $('#steps').innerHTML = R.all.map(p => `<li class="${active && active.k === p.k && active.name === p.name ? 'on' : ''}" style="${p.skip ? 'opacity:.45;text-decoration:line-through' : ''}"><span>${esc(p.name)}${p.note ? ` <span class="b">· ${esc(p.note)}</span>` : ''}</span><span class="b">${p.skip ? '' : p.ms >= 1000 ? (p.ms / 1000).toFixed(1) + ' s' : p.ms + ' ms'}</span></li>`).join('');
+  $('#selName').textContent = `Wake cycle, ${hm(R.t)} (slowed down)`;
+  $('#steps').innerHTML = R.all.map(p => `<li class="${p.skip ? 'skip' : active && active.k === p.k && active.name === p.name ? 'on' : ''}"><span>${esc(p.name)}${p.note ? ` <span class="b">· ${esc(p.note)}</span>` : ''}</span><span class="b">${p.skip ? '' : p.ms >= 1000 ? (p.ms / 1000).toFixed(1) + ' s' : p.ms + ' ms'}</span></li>`).join('');
 }
 function renderSerial() {
   const el = $('#serial'), atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 30;
@@ -497,69 +437,25 @@ function renderFiles() {
   const names = Object.keys(S.sd).sort((a, b) => (/^\/\d/.test(a) ? 0 : 1) - (/^\/\d/.test(b) ? 0 : 1) || a.localeCompare(b));
   if (!S.sd[S.file]) S.file = names[0];
   $('#files').innerHTML = names.map(n => `<button data-f="${esc(n)}" aria-pressed="${n === S.file}">${esc(n)} · ${bytes(S.sd[n]).toLocaleString('en-IN')} B</button>`).join('');
-  const f = S.sd[S.file] || [], box = $('#filebox');
-  box.textContent = f.slice(-12).join('\n'); box.scrollTop = box.scrollHeight;
-  const info = { [OUTBOX]: 'Upload queue; deleted once everything is delivered.', [POS]: 'How far the queue has been sent. Saved only after a 2xx answer.', [STATE]: 'Last saved row counter. After a power loss the counter restarts from here + 15.', [UNSYNCED]: 'Rows logged while the clock was not set. Kept for the record; the server would reject them.' };
-  $('#fileinfo').textContent = info[S.file] || `Permanent daily log (UTC date), ${f.length} rows.`;
-}
-function hourly() {
-  const d = local(S.t), dayStart = Math.floor(S.t) - (d.getUTCHours() * 3600 + d.getUTCMinutes() * 60 + d.getUTCSeconds());
-  const hrs = [];
-  for (let h = 9; h < 18; h++) {
-    const a = dayStart + h * 3600, b = a + 3600;
-    const rs = S.srv.rows.filter(r => r.ts >= a && r.ts < b).map(r => wbgtOf(r.ta, r.rh, r.tg)).filter(isFinite);
-    hrs.push({ h, n: rs.length, w: rs.length ? rs.reduce((x, y) => x + y, 0) / rs.length : NaN, ok: rs.length >= 45, future: a > S.t, running: S.t >= a && S.t < b });
-  }
-  return hrs;
+  const box = $('#filebox'); box.textContent = (S.sd[S.file] || []).slice(-10).join('\n'); box.scrollTop = box.scrollHeight;
 }
 function renderServer() {
-  const hrs = hourly();
-  $('#hours').innerHTML = hrs.map(r => {
-    const lv = r.ok ? levelOf(r.w) : 'sparse', pct = isFinite(r.w) ? Math.max(4, Math.min(100, (r.w - 15) / 25 * 100)) : 0;
-    const lab = r.future ? 'later' : !r.n ? 'no rows' : r.ok ? `${r.w.toFixed(1)} °C` : `${r.n}/45 min`;
-    return `<div><span>${ampm(r.h, 0)}</span><span class="track"><span class="fill ${lv}" style="width:${r.ok ? pct : r.n / 60 * 100}%"></span></span><span>${lab}</span></div>`;
-  }).join('');
-  $('#reqs').innerHTML = S.srv.reqs.slice(0, 5).map(r => `<div><span>${hm(r.t)}</span><span><b>${r.code > 0 ? 'HTTP ' + r.code : 'timeout'}</b> · ${r.n} rows${r.note ? ' · ' + esc(r.note) : ''}<br><code>${esc(r.body)}</code></span></div>`).join('') || '<div><span></span><span class="mute">No uploads yet.</span></div>';
-  const al = [], silent = (S.t - S.srv.lastSeen) / 3600;
-  if (silent > 3) al.push(['bad', `SIM-07 silent for ${silent.toFixed(1)} h. Check power and Wi-Fi at Kitchen K-01.`]);
-  if (isFinite(S.srv.lastVbat) && S.srv.lastVbat < 3.5 && S.srv.lastVbat > 1) al.push(['bad', `SIM-07 battery ${S.srv.lastVbat.toFixed(2)} V: swap the cell at the next visit.`]);
-  const sp = hrs.filter(h => !h.future && !h.running && h.n && !h.ok).length; if (sp) al.push(['', `${sp} shift hour${sp > 1 ? 's' : ''} with fewer than 45 good minutes today.`]);
-  const rec = S.srv.rows.slice(-30); if (rec.length >= 20 && rec.every(r => !isFinite(r.tg))) al.push(['', 'Globe readings missing in recent rows: probe loose or broken?']);
-  if (!al.length) al.push(['fine', `All good. Last upload ${S.srv.lastSeen ? hm(S.srv.lastSeen) : '--'}, ${S.srv.rows.length.toLocaleString('en-IN')} rows stored.`]);
-  $('#alerts').innerHTML = al.map(([c, t]) => `<li class="${c}">${esc(t)}</li>`).join('');
-  const ok = hrs.filter(h => h.ok), d = local(S.t);
-  let txt = `Heat plan for tomorrow (${WEEK[(d.getUTCDay() + 1) % 7]})\nKitchen K-01\n\n`;
-  if (!ok.length) txt += 'Waiting for enough shift hours from the logger.';
-  else {
-    const order = ['normal', 'caution', 'high'], lv = hrs.map(h => h.ok ? levelOf(h.w) : 'normal');
-    const top = lv.reduce((a, b) => order.indexOf(b) > order.indexOf(a) ? b : a, 'normal');
-    const lines = []; let head;
-    if (top === 'normal') head = 'Normal heat all shift';
-    else {
-      let best = null, cs = null;
-      [...lv, 'x'].forEach((l, i) => { if (l === top && cs == null) cs = i; if (l !== top && cs != null) { if (!best || i - cs > best[1] - best[0] + 1) best = [cs, i - 1]; cs = null; } });
-      const s0 = ampm(hrs[best[0]].h, 0), s1 = ampm(hrs[best[1]].h + 1, 0);
-      head = `${top === 'high' ? 'High heat' : 'Caution'}, ${s0}–${s1}`;
-      if (best[0] > 0) lines.push(`Heavy work before ${s0}`);
-      lines.push(top === 'high' ? `${s0}–${s1}: 10 minutes of rest every hour` : `${s0}–${s1}: short rest breaks in the shade`);
-    }
-    lines.push('Keep cool drinking water within reach');
-    const pk = ok.reduce((a, h) => h.w > a.w ? h : a);
-    txt += `${head}\nHottest: about ${Math.round(pk.w)} °C WBGT around ${ampm(pk.h, 0)}\n\n${lines.map(l => '• ' + l).join('\n')}\n\nCan you follow this plan? Reply 1 = OK, will do · 2 = Not possible`;
-  }
-  $('#plan').textContent = txt;
+  $('#reqs').innerHTML = S.srv.reqs.slice(0, 4).map(r => `<div><span>${hm(r.t)}</span><span><b>${r.code > 0 ? 'HTTP ' + r.code : 'No reply'}</b> · ${r.n} rows<br><code>${esc(r.body)}</code></span></div>`).join('');
+  const silent = (S.t - S.srv.lastSeen) / 3600, a = $('#alert');
+  let cls = '', txt = `Last delivery ${S.srv.lastSeen ? hm(S.srv.lastSeen) : '--'}, ${S.srv.rows.length.toLocaleString('en-IN')} rows on the server.`;
+  if (silent > 3) { cls = 'bad'; txt = `No data for ${silent.toFixed(1)} h: the team is alerted to check power and Wi-Fi.`; }
+  else if (isFinite(S.srv.lastVbat) && S.srv.lastVbat > 1 && S.srv.lastVbat < 3.5) { cls = 'bad'; txt = `Battery ${S.srv.lastVbat.toFixed(2)} V: the team is alerted to swap the cell.`; }
+  else if (S.srv.rows.slice(-20).length >= 20 && S.srv.rows.slice(-20).every(r => !isFinite(r.tg))) { cls = 'warn'; txt = 'Globe readings missing: probe loose or broken?'; }
+  a.className = 'alert ' + cls; a.textContent = txt;
 }
+function slowRender() { renderSerial(); renderFiles(); renderServer(); }
 
 // =================================================================== controls
-const ctl = { fWifi: ['wifi', v => v === 'on', v => v ? 'on' : 'off'], fSrv: ['srv', v => v, v => v], fGlobe: ['globe', v => v === 'on', v => v ? 'on' : 'off'], fSht: ['sht', v => v === 'on', v => v ? 'on' : 'off'], fCoin: ['coin', v => v === 'on', v => v ? 'on' : 'off'], fPow: ['pow', v => v, v => v], fFan: ['fan', v => v === 'on', v => v ? 'on' : 'off'], fStove: ['stove', v => v, v => String(v)] };
+const ctl = { fWifi: ['wifi', v => v === 'on', v => v ? 'on' : 'off'], fSrv: ['srv', v => v, v => v], fGlobe: ['globe', v => v === 'on', v => v ? 'on' : 'off'], fSht: ['sht', v => v === 'on', v => v ? 'on' : 'off'], fCoin: ['coin', v => v === 'on', v => v ? 'on' : 'off'], fPow: ['pow', v => v, v => v], fStove: ['stove', v => v, v => String(v)] };
 function syncControls() {
   for (const [id, [k, , out]] of Object.entries(ctl)) $('#' + id).value = out(F[k]);
   $('#play').textContent = S.playing ? 'Pause' : 'Play';
   document.querySelectorAll('[data-sp]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.sp === S.speed)));
-  const notes = { 1: '1×: real time, one row a minute', 10: '10×: a minute every 6 s', 60: '60×: one logger minute per second', 300: '300×: an hour in 12 s', 1800: '1800×: a shift in 18 s' };
-  $('#spnote').textContent = notes[S.speed];
-  $('#heat').setAttribute('aria-pressed', String(S.heat));
-  $('#legend').style.display = S.heat ? '' : 'none';
   $('#swap').disabled = F.pow !== 'bat';
   $('#cut').disabled = !S.dev.on;
   save();
@@ -567,41 +463,39 @@ function syncControls() {
 for (const [id, [k, inp]] of Object.entries(ctl)) $('#' + id).addEventListener('change', e => { F[k] = inp(e.target.value); if (k === 'pow' && F.pow === 'usb' && S.dev.brown) S.dev.offUntil = S.t; syncControls(); slowRender(); });
 $('#play').addEventListener('click', () => { S.playing = !S.playing; syncControls(); });
 document.querySelectorAll('[data-sp]').forEach(b => b.addEventListener('click', () => { S.speed = +b.dataset.sp; syncControls(); }));
-$('#skipup').addEventListener('click', () => { const D = S.dev; const n = D.on ? (UPLOAD_EVERY - D.seq % UPLOAD_EVERY) % UPLOAD_EVERY : 0; advanceTo(Math.floor(S.t / 60) * 60 + (D.on ? n + 1 : UPLOAD_EVERY) * 60 + 0.4); S.speed = Math.min(S.speed, 10); syncControls(); slowRender(); });
-$('#heat').addEventListener('click', () => { S.heat = !S.heat; syncControls(); });
+$('#skipup').addEventListener('click', () => { const D = S.dev, n = D.on ? (UPLOAD_EVERY - D.seq % UPLOAD_EVERY) % UPLOAD_EVERY : 0; advanceTo(Math.floor(S.t / 60) * 60 + (D.on ? n + 1 : UPLOAD_EVERY) * 60 + 0.4); S.speed = Math.min(S.speed, 10); syncControls(); slowRender(); });
 $('#cut').addEventListener('click', () => { powerOff(S.t, 20); syncControls(); slowRender(); });
 $('#swap').addEventListener('click', () => { S.soc = 1; if (S.dev.brown) S.dev.offUntil = S.t; syncControls(); slowRender(); });
-document.querySelectorAll('[data-sc]').forEach(b => b.addEventListener('click', () => { SC[b.dataset.sc](); S.playing = true; if (S.speed > 300) S.speed = 300; if (b.dataset.sc === 'rush') S.speed = 60; syncControls(); slowRender(); }));
+document.querySelectorAll('[data-sc]').forEach(b => b.addEventListener('click', () => { SC[b.dataset.sc](); S.playing = true; S.speed = b.dataset.sc === 'rush' ? 60 : Math.min(S.speed, 600); syncControls(); slowRender(); }));
 $('#files').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { S.file = b.dataset.f; renderFiles(); } });
-function slowRender() { renderSerial(); renderFiles(); renderServer(); }
-function save() { try { window.claude?.hot?.snapshot?.(() => ({ F, speed: S.speed, playing: S.playing, heat: S.heat, view })); } catch (e) {} }
+let view = 'site';
+function save() { try { window.claude?.hot?.snapshot?.(() => ({ F, speed: S.speed, playing: S.playing, view })); } catch (e) {} }
 
-// =================================================================== 3D
+// =================================================================== 3D scene
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let view = 'site', selected = null;
 const CAPS = {
-  site: ['Kitchen site', 'Drag to orbit, scroll or pinch to zoom. Click the logger on its tripod.'],
-  device: ['The logger', 'Globe and shield at 1.1 m, box at 0.65 m. Click the globe, the shield or the box.'],
-  box: ['Inside the box', 'Lights show which part and wire the firmware is using. Click a part to read about it.'],
-  globe: ['Black globe, cut open', 'A 50 mm hollow steel ball painted matte black. The probe tip at the centre reads the globe temperature.'],
-  shield: ['Radiation shield, opened up', 'White plates shade the SHT31 from the stove’s radiant heat; air flows freely between them.']
+  site: 'Kitchen K-01. Click the logger beside the range.',
+  device: 'Globe and shield at 1.1 m, box at 0.65 m. Click a part to open it.',
+  box: 'Pulses show which wire the firmware is using. Click a part for details.',
+  globe: '50 mm steel ball, matte black. Probe tip at the centre.',
+  shield: 'White plates shade the air sensor; air flows between them.'
 };
 const PARTS = {
-  esp: ['ESP32 DevKit', 'The brain. Wakes every minute, reads the sensors, writes the SD card and uploads over Wi-Fi every 15th wake. ₹375.'],
-  rtc: ['DS3231 clock', 'Keeps UTC time for each row on I²C (0x68). Its CR2032 coin cell keeps time through a power cut. ₹164.'],
-  sd: ['microSD card, 16 GB', 'Daily log files and the upload queue on SPI (CS GPIO5). The record survives Wi-Fi outages. ₹548.'],
-  tp: ['TP4056 charger with protection', 'Charges the 18650 from the USB charger and cuts off a flat or shorted cell (DW01 + 8205). Part of ₹214.'],
-  cell: ['18650 cell, 2,500 mAh', 'Backup power. About 10 days alone, because a DevKit draws ~8 mA even asleep. Part of ₹214.'],
-  ldo: ['3.3 V regulator + 1000 µF', 'Feeds the ESP32’s 3V3 pin. Rated 500 mA with a big capacitor so Wi-Fi bursts don’t cause brown-outs.'],
-  sw: ['Power switch', 'Cuts the cell before you plug in USB to flash new firmware.'],
-  div: ['100k / 100k divider', 'Halves the cell voltage so GPIO34 can read it. Below 3.45 V the logger stops using Wi-Fi.'],
-  term: ['Terminal block + 4.7 kΩ', 'Where the sensor cables land. The 4.7 kΩ pull-up keeps the DS18B20 1-Wire line working.']
+  esp: ['ESP32 DevKit', 'Wakes every minute, reads the sensors, saves to the SD card and uploads every 15th minute.'],
+  rtc: ['DS3231 clock', 'Time for every row (I²C, 0x68). The CR2032 keeps time through a power cut.'],
+  sd: ['microSD card, 16 GB', 'Daily log files and the upload queue (SPI). Keeps every reading if Wi-Fi is down.'],
+  tp: ['TP4056 charger', 'Charges the 18650 from USB and protects it from over-discharge. Red LED: charging; blue: full.'],
+  cell: ['18650 cell, 2,500 mAh', 'Backup power, about 10 days on its own.'],
+  ldo: ['3.3 V regulator + 1000 µF', 'Steady 3.3 V for the ESP32 and sensors, sized for Wi-Fi bursts.'],
+  sw: ['Power switch', 'Cuts the cell before flashing new firmware over USB.'],
+  div: ['Battery divider, 100k/100k', 'Lets GPIO34 read the cell voltage. Below 3.45 V uploads pause.'],
+  term: ['Sensor terminals + 4.7 kΩ', 'Globe probe (1-Wire, GPIO4) and air sensor (I²C) cables land here.']
 };
-function setCap() { const c = CAPS[view]; $('#cap').innerHTML = `<b>${c[0]}</b>${c[1]}`; document.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === view))); }
+function setCap() { $('#cap').textContent = CAPS[view]; document.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === view))); }
 function selectPart(id) {
-  selected = id;
-  if (!id) { $('#selName').textContent = 'Last wake, slowed down'; stepsKey = ''; return; }
-  $('#selName').textContent = PARTS[id][0]; $('#selText').textContent = PARTS[id][1]; $('#steps').innerHTML = '<li><span>Click anywhere else to go back to the wake steps.</span></li>';
+  selected = id; const t = $('#selText');
+  if (!id) { t.hidden = true; stepsKey = ''; return; }
+  $('#selName').textContent = PARTS[id][0]; t.textContent = PARTS[id][1]; t.hidden = false; $('#steps').innerHTML = '';
 }
 
 function build3d() {
@@ -609,309 +503,365 @@ function build3d() {
   const renderer = new T.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
   renderer.outputEncoding = T.sRGBEncoding;
-  renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.9;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
   stage.insertBefore(renderer.domElement, stage.firstChild);
   const scene = new T.Scene();
-  scene.background = new T.Color(0x15191c); scene.fog = new T.Fog(0x15191c, 11, 22);
+  scene.background = new T.Color(0x0f1214);
+  const pmrem = new T.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new T.RoomEnvironment(), 0.04).texture;
   const camera = new T.PerspectiveCamera(45, 1, 0.005, 60);
   const controls = new T.OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true; controls.dampingFactor = 0.08; controls.maxPolarAngle = Math.PI * 0.49; controls.screenSpacePanning = true;
 
   // ---------- helpers
-  const M = (c, o = {}) => new T.MeshStandardMaterial({ color: c, roughness: 0.6, metalness: 0, ...o });
+  const M = (c, o = {}) => new T.MeshStandardMaterial({ color: c, roughness: 0.6, metalness: 0, envMapIntensity: 0.55, ...o });
   const add = (mesh, parent, x = 0, y = 0, z = 0) => { mesh.position.set(x, y, z); (parent || scene).add(mesh); return mesh; };
   const box = (w, h, d, m, p, x, y, z) => add(new T.Mesh(new T.BoxGeometry(w, h, d), m), p, x, y, z);
+  const rbox = (w, h, d, r, m, p, x, y, z) => add(new T.Mesh(new T.RoundedBoxGeometry(w, h, d, 3, r), m), p, x, y, z);
   const cyl = (rt, rb, h, m, p, x, y, z, seg = 24) => add(new T.Mesh(new T.CylinderGeometry(rt, rb, h, seg), m), p, x, y, z);
   const sph = (r, m, p, x, y, z) => add(new T.Mesh(new T.SphereGeometry(r, 24, 16), m), p, x, y, z);
-  const rod = (a, b, r, m, p) => { const v = new T.Vector3().subVectors(b, a), len = v.length(); const mesh = new T.Mesh(new T.CylinderGeometry(r, r, len, 12), m); mesh.position.copy(a).addScaledVector(v, 0.5); mesh.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), v.normalize()); (p || scene).add(mesh); return mesh; };
-  const tube = (pts, r, m, p) => { const c = new T.CatmullRomCurve3(pts.map(q => new T.Vector3(...q))); const mesh = new T.Mesh(new T.TubeGeometry(c, Math.max(24, pts.length * 12), r, 8, false), m); (p || scene).add(mesh); mesh.userData.curve = c; return mesh; };
-  const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4; return t; };
-  const glowTex = canvasTex(64, 64, (g, w) => { const r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.4, 'rgba(255,255,255,.35)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); });
-  const sprite = (color, size, p, x, y, z, op = 1) => { const s = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color, transparent: true, opacity: op, depthWrite: false, blending: T.AdditiveBlending })); s.scale.set(size, size, 1); return add(s, p, x, y, z); };
+  const cap = (r, len, m) => new T.Mesh(new T.CapsuleGeometry(r, len, 6, 14), m);
+  const rod = (a, b, r, m, p, seg = 12) => { const v = new T.Vector3().subVectors(b, a), len = v.length(); const mesh = new T.Mesh(new T.CylinderGeometry(r, r, len, seg), m); mesh.position.copy(a).addScaledVector(v, 0.5); mesh.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), v.normalize()); (p || scene).add(mesh); return mesh; };
+  const tube = (pts, r, m, p) => { const c = new T.CatmullRomCurve3(pts.map(q => new T.Vector3(...q))); const mesh = new T.Mesh(new T.TubeGeometry(c, Math.max(24, pts.length * 14), r, 8, false), m); (p || scene).add(mesh); mesh.userData.curve = c; return mesh; };
+  const tex = (w, h, draw, rep) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8; if (rep) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(...rep); } return t; };
+  const noise = (g, w, h, a, n = 2000) => { for (let i = 0; i < n; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '255,255,255'},${Math.random() * a})`; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2, 1 + Math.random() * 2); } };
+  const glowTex = tex(64, 64, (g, w) => { const r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.4, 'rgba(255,255,255,.3)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); });
+  const sprite = (color, size, p, x, y, z, additive = true) => { const s = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color, transparent: true, opacity: 0, depthWrite: false, blending: additive ? T.AdditiveBlending : T.NormalBlending })); s.scale.set(size, size, 1); return add(s, p, x, y, z); };
+
+  // ---------- materials
+  const brushed = tex(256, 256, (g, w, h) => { g.fillStyle = '#b8c0c5'; g.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '255,255,255' : '60,70,78'},${Math.random() * 0.07})`; g.fillRect(0, Math.random() * h, w, 1); } }, [3, 3]);
+  const steel = new T.MeshStandardMaterial({ color: 0xdfe4e7, map: brushed, metalness: 0.85, roughness: 0.32, envMapIntensity: 1 });
+  const steelDim = new T.MeshStandardMaterial({ color: 0xa9b1b6, map: brushed, metalness: 0.8, roughness: 0.4, envMapIntensity: 0.9 });
+  const alu = new T.MeshStandardMaterial({ color: 0xd9dde0, metalness: 0.75, roughness: 0.28, envMapIntensity: 1 });
+  const iron = M(0x1d1f21, { roughness: 0.75, metalness: 0.4 });
+  const black = M(0x18191b, { roughness: 0.5 });
+  const rubber = M(0x111213, { roughness: 0.9 });
+  const nutM = M(0xc9ced1, { metalness: 0.85, roughness: 0.3 });
 
   // ---------- lights
-  scene.add(new T.HemisphereLight(0xfff4e6, 0x3b3128, 0.55));
-  const sun = new T.DirectionalLight(0xfff6ea, 0.85); sun.position.set(3.5, 6.5, 4.5); sun.castShadow = true;
-  sun.shadow.mapSize.set(innerWidth < 700 ? 1024 : 2048, innerWidth < 700 ? 1024 : 2048);
-  Object.assign(sun.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 1, far: 18 }); sun.shadow.bias = -0.0004;
-  scene.add(sun);
-  const ceil = new T.PointLight(0xfff1dc, 0.55, 10); ceil.position.set(0.5, 2.9, -0.5); scene.add(ceil);
-  const fireLight = new T.PointLight(0xff7a2a, 0, 3.2, 2); fireLight.position.set(-1.0, 1.15, -2.5); scene.add(fireLight);
+  scene.add(new T.HemisphereLight(0xfff6ea, 0x2c2620, 0.25));
+  const key = new T.DirectionalLight(0xfff4e6, 0.9); key.position.set(1.5, 6, 3); key.castShadow = true;
+  const sm = innerWidth < 700 ? 1024 : 2048; key.shadow.mapSize.set(sm, sm);
+  Object.assign(key.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 1, far: 14 }); key.shadow.bias = -0.0004; key.shadow.radius = 3;
+  scene.add(key);
+  const PANELS = [[-1.2, -1.4], [1.6, -0.6], [-2.4, 0.8]];
+  for (const [x, z] of PANELS) { const l = new T.PointLight(0xfff3e0, 0.32, 7, 2); l.position.set(x, 2.85, z); scene.add(l); }
+  const fire = new T.PointLight(0xff7a2a, 0, 2.6, 2); fire.position.set(-1.0, 1.1, -2.55); scene.add(fire);
 
-  // ---------- room
-  const floorTex = canvasTex(512, 384, (g, w, h) => { g.fillStyle = '#4a423c'; g.fillRect(0, 0, w, h); for (let i = 0; i < 16; i++) for (let j = 0; j < 12; j++) { const v = 100 + ((i * 7 + j * 13) % 9) * 2; g.fillStyle = `rgb(${v + 10},${v},${v - 8})`; g.fillRect(i * 32 + 1.5, j * 32 + 1.5, 29, 29); } });
-  const floor = add(new T.Mesh(new T.PlaneGeometry(8, 6), M(0xffffff, { map: floorTex, roughness: 0.85 })));
+  // ---------- room: floor, walls, ceiling
+  const floorTex = tex(512, 512, (g, w, h) => { g.fillStyle = '#5b5550'; g.fillRect(0, 0, w, h); for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { const v = 128 + ((i * 7 + j * 13) % 5) * 3; g.fillStyle = `rgb(${v + 4},${v},${v - 6})`; g.fillRect(i * 64 + 2, j * 64 + 2, 60, 60); } noise(g, w, h, 0.12, 9000); }, [2, 1.5]);
+  const floor = add(new T.Mesh(new T.PlaneGeometry(8, 6), M(0xffffff, { map: floorTex, roughness: 0.55, envMapIntensity: 0.4 })));
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
-  const tileTex = canvasTex(512, 192, (g, w, h) => { g.fillStyle = '#b9c1c6'; g.fillRect(0, 0, w, h); for (let j = 0; j < 24; j++) for (let i = -1; i < 33; i++) { g.fillStyle = (i + j) % 5 ? '#eef1f2' : '#e6eaec'; g.fillRect(i * 16 + (j % 2) * 8 + 0.7, j * 8 + 0.7, 14.6, 6.6); } });
-  const wallM = M(0xffffff, { map: tileTex, roughness: 0.4 });
-  const back = add(new T.Mesh(new T.PlaneGeometry(8, 3), wallM), null, 0, 1.5, -3); back.receiveShadow = true;
-  const left = add(new T.Mesh(new T.PlaneGeometry(6, 3), wallM), null, -4, 1.5, 0); left.rotation.y = Math.PI / 2; left.receiveShadow = true;
-  box(8, 0.12, 0.02, M(0x3a3f44), null, 0, 0.06, -2.99);
-  // window on the left wall
-  const win = add(new T.Mesh(new T.PlaneGeometry(1.3, 1.0), new T.MeshBasicMaterial({ color: 0xcfe6ff })), null, -3.985, 1.65, 0.9); win.rotation.y = Math.PI / 2;
-  const frameM = M(0x2f3438);
-  box(0.04, 1.08, 0.05, frameM, null, -3.97, 1.65, 0.23); box(0.04, 1.08, 0.05, frameM, null, -3.97, 1.65, 1.57); box(0.04, 0.05, 1.38, frameM, null, -3.97, 2.17, 0.9); box(0.04, 0.05, 1.38, frameM, null, -3.97, 1.13, 0.9); box(0.04, 1.0, 0.03, frameM, null, -3.97, 1.65, 0.9);
-  const winLight = new T.PointLight(0xcfe6ff, 0.35, 5); winLight.position.set(-3.4, 1.7, 0.9); scene.add(winLight);
+  const drainTex = tex(64, 64, (g) => { g.fillStyle = '#9aa2a6'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#1a1c1e'; for (let i = 0; i < 8; i++) g.fillRect(6, 6 + i * 7, 52, 3); });
+  add(new T.Mesh(new T.PlaneGeometry(0.2, 0.2), M(0xffffff, { map: drainTex, metalness: 0.7, roughness: 0.4 })), null, 0.6, 0.002, -1.95).rotation.x = -Math.PI / 2;
+  const tileTex = tex(512, 256, (g, w, h) => { g.fillStyle = '#c3c9cc'; g.fillRect(0, 0, w, h); for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { g.fillStyle = (i * 3 + j) % 7 ? '#f1f3f4' : '#e9eced'; g.fillRect(i * 64 + 1, j * 32 + 1, 62, 30); } }, [4, 2.1]);
+  const tileM = M(0xffffff, { map: tileTex, roughness: 0.18, envMapIntensity: 0.7 });
+  const paintM = M(0xe8e4dc, { roughness: 0.9 });
+  const wall = (w, rotY, x, z) => { const a = add(new T.Mesh(new T.PlaneGeometry(w, 2.1), tileM), null, x, 1.05, z); const b = add(new T.Mesh(new T.PlaneGeometry(w, 0.9), paintM), null, x, 2.55, z); a.rotation.y = b.rotation.y = rotY; a.receiveShadow = b.receiveShadow = true; };
+  wall(8, 0, 0, -3); wall(6, Math.PI / 2, -4, 0);
+  box(8, 0.1, 0.015, M(0x3b3f43), null, 0, 0.05, -2.99);
+  add(new T.Mesh(new T.PlaneGeometry(8, 6), M(0xd9d6cf, { roughness: 0.95 })), null, 0, 3, 0).rotation.x = Math.PI / 2;
+  for (const [x, z] of PANELS) { box(1.25, 0.04, 0.16, M(0xeef0f1), null, x, 2.97, z); box(1.18, 0.02, 0.1, new T.MeshBasicMaterial({ color: 0xfffaf0 }), null, x, 2.945, z); }
+  // window on the side wall
+  add(new T.Mesh(new T.PlaneGeometry(1.3, 1.0), new T.MeshBasicMaterial({ color: 0xd8ebff })), null, -3.99, 1.75, 1.0).rotation.y = Math.PI / 2;
+  const frame = M(0x2f3438);
+  box(0.05, 1.08, 0.05, frame, null, -3.97, 1.75, 0.33); box(0.05, 1.08, 0.05, frame, null, -3.97, 1.75, 1.67); box(0.05, 0.05, 1.38, frame, null, -3.97, 2.27, 1.0); box(0.08, 0.05, 1.42, frame, null, -3.95, 1.23, 1.0); box(0.05, 1.0, 0.03, frame, null, -3.97, 1.75, 1.0);
+  const winL = new T.PointLight(0xd8ebff, 0.3, 5); winL.position.set(-3.3, 1.8, 1.0); scene.add(winL);
 
-  // ---------- counter, range, hood
-  const steel = M(0xc3cbd0, { metalness: 0.45, roughness: 0.35 }), steelDark = M(0x8b959c, { metalness: 0.45, roughness: 0.4 }), black = M(0x1c1f22, { roughness: 0.5 });
-  box(6.8, 0.86, 0.7, steelDark, null, 0.4, 0.43, -2.65);
-  box(6.84, 0.04, 0.74, steel, null, 0.4, 0.88, -2.64);
-  for (let x = -2.6; x < 3.8; x += 0.62) box(0.005, 0.7, 0.01, M(0x5d666c), null, x, 0.45, -2.295);
-  box(1.24, 0.05, 0.72, black, null, -1.0, 0.91, -2.64);
-  box(1.1, 0.48, 0.02, M(0x16191b, { roughness: 0.2, metalness: 0.3 }), null, -1.0, 0.43, -2.285);
-  box(0.7, 0.03, 0.03, steel, null, -1.0, 0.72, -2.27);
-  for (const x of [-1.42, -1.14, -0.86, -0.58]) { const k = cyl(0.022, 0.022, 0.03, black, null, x, 0.8, -2.28); k.rotation.x = Math.PI / 2; }
-  const burners = [[-1.3, -2.82], [-0.7, -2.82], [-1.3, -2.47], [-0.7, -2.47]];
-  const flames = [];
-  const flameBlue = new T.MeshBasicMaterial({ color: 0x3f8cff, transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false });
-  const flameOr = new T.MeshBasicMaterial({ color: 0xff9a2e, transparent: true, opacity: 0.7, blending: T.AdditiveBlending, depthWrite: false });
-  const fGeo = new T.ConeGeometry(0.012, 0.06, 6); fGeo.translate(0, 0.03, 0);
-  const fGeo2 = new T.ConeGeometry(0.008, 0.09, 6); fGeo2.translate(0, 0.045, 0);
-  for (const [bx, bz] of burners) {
-    cyl(0.09, 0.09, 0.02, M(0x2a2d30), null, bx, 0.945, bz);
-    const grate = add(new T.Mesh(new T.TorusGeometry(0.13, 0.008, 6, 20), black), null, bx, 0.985, bz); grate.rotation.x = Math.PI / 2;
-    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; const f = add(new T.Mesh(i % 2 ? fGeo2 : fGeo, i % 2 ? flameOr : flameBlue), null, bx + Math.cos(a) * 0.07, 0.955, bz + Math.sin(a) * 0.07); f.userData.ph = Math.random() * 6; flames.push(f); }
-  }
-  // pots
-  const potM = M(0xd7dde1, { metalness: 0.55, roughness: 0.25 });
-  const pots = [];
-  [[-1.3, -2.82, 0.15, 0.24, 0xc8661c], [-0.7, -2.82, 0.13, 0.2, 0xe2b13c], [-1.3, -2.47, 0.12, 0.16, 0x9a2f1b]].forEach(([x, z, r, h, soup]) => {
-    const p = cyl(r, r * 0.95, h, potM, null, x, 0.995 + h / 2, z, 32);
-    const s = cyl(r * 0.94, r * 0.94, 0.01, M(soup, { roughness: 0.3 }), null, x, 0.995 + h - 0.02, z, 32);
-    for (const sgn of [-1, 1]) { const hd = add(new T.Mesh(new T.TorusGeometry(0.03, 0.007, 6, 12, Math.PI), black), null, x + sgn * (r + 0.01), 0.995 + h - 0.04, z); hd.rotation.z = sgn > 0 ? -Math.PI / 2 : Math.PI / 2; }
-    pots.push([x, 0.995 + h, z, r]);
-  });
-  const wok = add(new T.Mesh(new T.SphereGeometry(0.17, 32, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), M(0x2b2e31, { metalness: 0.5, roughness: 0.4, side: T.DoubleSide })), null, -0.7, 1.15, -2.47);
-  rod(new T.Vector3(-0.55, 1.12, -2.47), new T.Vector3(-0.28, 1.17, -2.42), 0.012, M(0x5a3b22));
-  pots.push([-0.7, 1.12, -2.47, 0.14]);
-  // hood
-  const hood = add(new T.Mesh(new T.CylinderGeometry(0.42, 0.85, 0.45, 4, 1), steel), null, -1.0, 2.15, -2.62); hood.rotation.y = Math.PI / 4; hood.scale.set(1, 1, 0.62);
-  box(0.4, 0.6, 0.3, steel, null, -1.0, 2.68, -2.75);
-  box(1.2, 0.03, 0.55, M(0x4d565c), null, -1.0, 1.925, -2.62);
+  // ---------- worktops along the back wall, open under-shelf
+  const worktop = (x0, x1) => {
+    const w = x1 - x0, cx = (x0 + x1) / 2;
+    box(w, 0.04, 0.72, steel, null, cx, 0.9, -2.64);
+    box(w, 0.1, 0.015, steel, null, cx, 0.97, -2.99);
+    box(w, 0.06, 0.02, steel, null, cx, 0.86, -2.285);
+    box(w - 0.04, 0.02, 0.62, steelDim, null, cx, 0.2, -2.66);
+    const n = Math.max(1, Math.ceil((w - 0.08) / 1.2));
+    for (let i = 0; i <= n; i++) { const x = x0 + 0.04 + i * (w - 0.08) / n; for (const z of [-2.33, -2.95]) cyl(0.018, 0.018, 0.88, steelDim, null, x, 0.44, z, 12); }
+  };
+  worktop(-3.0, -1.62); worktop(-0.38, 3.8);
+  for (let i = 0; i < 5; i++) cyl(0.17 - i * 0.02, 0.15 - i * 0.02, 0.05, alu, null, 1.2, 0.235 + i * 0.05, -2.66, 32);
+  for (let i = 0; i < 3; i++) cyl(0.13, 0.13, 0.22, alu, null, 2.0 + i * 0.32, 0.32, -2.66, 32);
+  for (let i = 0; i < 4; i++) cyl(0.11, 0.1, 0.05, alu, null, -2.6, 0.235 + i * 0.05, -2.66, 28);
   // sink and tap
-  box(0.6, 0.02, 0.45, M(0x6c767c, { metalness: 0.5, roughness: 0.3 }), null, 2.8, 0.905, -2.62);
-  rod(new T.Vector3(2.8, 0.9, -2.88), new T.Vector3(2.8, 1.2, -2.88), 0.012, steel); rod(new T.Vector3(2.8, 1.2, -2.88), new T.Vector3(2.8, 1.18, -2.7), 0.012, steel);
-  // fridge and shelves
-  box(0.8, 2.0, 0.7, steel, null, -3.55, 1.0, -2.6); box(0.02, 0.6, 0.03, M(0x30363a), null, -3.2, 1.2, -2.24); box(0.78, 0.01, 0.01, M(0x5d666c), null, -3.55, 1.3, -2.245);
-  const jarCols = [0xd94f30, 0xf2b134, 0x6aa84f, 0xe8e2d4, 0x8e5a3c, 0xc8c2b8];
-  for (const y of [1.5, 1.95]) { box(0.35, 0.03, 2.0, M(0x9aa3a8, { metalness: 0.4 }), null, -3.82, y, -0.7); for (let i = 0; i < 8; i++) cyl(0.05, 0.05, 0.16 - (i % 3) * 0.03, M(jarCols[(i + (y > 1.6 ? 3 : 0)) % 6]), null, -3.82, y + 0.1 - (i % 3) * 0.015, -1.55 + i * 0.24, 16); }
+  box(0.62, 0.03, 0.48, M(0x4d5458, { metalness: 0.7, roughness: 0.3 }), null, 2.9, 0.908, -2.62);
+  rod(new T.Vector3(2.9, 0.92, -2.92), new T.Vector3(2.9, 1.22, -2.92), 0.014, steel); rod(new T.Vector3(2.9, 1.22, -2.92), new T.Vector3(2.9, 1.2, -2.74), 0.012, steel);
+
+  // ---------- gas range
+  const rangeX = -1.0;
+  box(1.24, 0.82, 0.72, steel, null, rangeX, 0.41, -2.64);
+  box(1.24, 0.12, 0.02, steelDim, null, rangeX, 0.77, -2.275);
+  box(1.2, 0.03, 0.7, iron, null, rangeX, 0.835, -2.64);
+  for (const x of [-1.42, -1.14, -0.86, -0.58]) { cyl(0.024, 0.026, 0.035, black, null, x, 0.77, -2.255, 20).rotation.x = Math.PI / 2; box(0.004, 0.02, 0.004, M(0xdddddd), null, x, 0.785, -2.236); }
+  box(1.0, 0.36, 0.015, steelDim, null, rangeX, 0.38, -2.278);
+  box(1.4, 0.9, 0.01, steel, null, rangeX, 1.33, -2.985);
+  const gasM = M(0xe7b416, { roughness: 0.45 });
+  tube([[-3.0, 1.15, -2.97], [-1.7, 1.15, -2.97], [-1.55, 1.15, -2.97], [-1.55, 0.95, -2.97], [-1.55, 0.78, -2.9]], 0.011, gasM);
+  cyl(0.02, 0.02, 0.05, M(0xc0392b), null, -1.55, 1.05, -2.955, 16);
+  const burners = [[-1.3, -2.83], [-0.7, -2.83], [-1.3, -2.46], [-0.7, -2.46]], flames = [];
+  const fBlue = new T.MeshBasicMaterial({ color: 0x2f7dff, transparent: true, opacity: 0.75, blending: T.AdditiveBlending, depthWrite: false });
+  const fCore = new T.MeshBasicMaterial({ color: 0x9fd0ff, transparent: true, opacity: 0.8, blending: T.AdditiveBlending, depthWrite: false });
+  const fTip = new T.MeshBasicMaterial({ color: 0xff8f2e, transparent: true, opacity: 0.35, blending: T.AdditiveBlending, depthWrite: false });
+  const fg1 = new T.ConeGeometry(0.009, 0.05, 6); fg1.translate(0, 0.025, 0);
+  const fg2 = new T.ConeGeometry(0.005, 0.025, 6); fg2.translate(0, 0.0125, 0);
+  const fg3 = new T.ConeGeometry(0.006, 0.03, 6); fg3.translate(0, 0.065, 0);
+  for (const [bx, bz] of burners) {
+    cyl(0.075, 0.08, 0.02, M(0x8a6a35, { metalness: 0.7, roughness: 0.35 }), null, bx, 0.86, bz, 28);
+    cyl(0.05, 0.05, 0.012, black, null, bx, 0.872, bz, 24);
+    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, c = Math.cos(a), s = Math.sin(a); rod(new T.Vector3(bx + c * 0.05, 0.93, bz + s * 0.05), new T.Vector3(bx + c * 0.17, 0.93, bz + s * 0.17), 0.009, iron, null, 6); rod(new T.Vector3(bx + c * 0.17, 0.93, bz + s * 0.17), new T.Vector3(bx + c * 0.17, 0.85, bz + s * 0.17), 0.009, iron, null, 6); }
+    add(new T.Mesh(new T.TorusGeometry(0.17, 0.008, 6, 32), iron), null, bx, 0.93, bz).rotation.x = Math.PI / 2;
+    for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2, x = bx + Math.cos(a) * 0.075, z = bz + Math.sin(a) * 0.075, ph = Math.random() * 6; for (const [g, m] of [[fg1, fBlue], [fg2, fCore], [fg3, fTip]]) { const f = add(new T.Mesh(g, m), null, x, 0.872, z); f.rotation.set(Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35); f.userData.ph = ph; f.userData.tip = m === fTip; flames.push(f); } }
+  }
+  // cookware
+  const pots = [];
+  cyl(0.17, 0.165, 0.3, alu, null, -1.3, 1.09, -2.83, 40);
+  cyl(0.175, 0.175, 0.012, alu, null, -1.28, 1.25, -2.85, 40).rotation.z = 0.06; cyl(0.02, 0.02, 0.03, black, null, -1.28, 1.27, -2.85, 12);
+  pots.push([-1.3, 1.24, -2.83, 0.14]);
+  add(new T.Mesh(new T.SphereGeometry(0.2, 40, 14, 0, Math.PI * 2, Math.PI / 2 + 0.2, Math.PI / 2 - 0.2), M(0x232528, { metalness: 0.6, roughness: 0.45, side: T.DoubleSide })), null, -0.7, 1.12, -2.46);
+  add(new T.Mesh(new T.CircleGeometry(0.17, 32), M(0x9c3b12, { roughness: 0.35 })), null, -0.7, 1.0, -2.46).rotation.x = -Math.PI / 2;
+  for (const s of [-1, 1]) add(new T.Mesh(new T.TorusGeometry(0.035, 0.008, 8, 16, Math.PI), M(0x232528, { metalness: 0.6 })), null, -0.7 + s * 0.215, 1.1, -2.46).rotation.set(Math.PI / 2, 0, s > 0 ? -Math.PI / 2 : Math.PI / 2);
+  pots.push([-0.7, 1.05, -2.46, 0.15]);
+  cyl(0.17, 0.16, 0.012, M(0x1e1f21, { metalness: 0.5, roughness: 0.5 }), null, -1.3, 0.945, -2.46, 40);
+  rod(new T.Vector3(-1.13, 0.95, -2.46), new T.Vector3(-0.98, 0.96, -2.32), 0.008, M(0x1e1f21));
+  cyl(0.13, 0.12, 0.16, alu, null, -0.7, 1.02, -2.83, 36);
+  add(new T.Mesh(new T.CircleGeometry(0.12, 32), M(0xd8a23a, { roughness: 0.3 })), null, -0.7, 1.08, -2.83).rotation.x = -Math.PI / 2;
+  pots.push([-0.7, 1.1, -2.83, 0.1]);
+  // hood with baffle filters
+  box(1.7, 0.45, 1.0, steel, null, rangeX, 2.3, -2.5);
+  const baffle = tex(128, 64, (g) => { g.fillStyle = '#9aa3a8'; g.fillRect(0, 0, 128, 64); g.strokeStyle = '#5d666c'; g.lineWidth = 2; for (let i = 0; i < 128; i += 6) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 20, 64); g.stroke(); } });
+  box(1.6, 0.02, 0.92, M(0xffffff, { map: baffle, metalness: 0.7, roughness: 0.4 }), null, rangeX, 2.07, -2.5);
+  box(0.4, 0.5, 0.35, steel, null, rangeX, 2.75, -2.75);
+  // fridge and spice shelves
+  box(1.2, 2.0, 0.75, steel, null, -3.38, 1.0, -2.6);
+  box(0.004, 1.9, 0.01, M(0x5d666c), null, -3.38, 1.0, -2.222);
+  for (const x of [-3.42, -3.34]) box(0.02, 0.5, 0.03, black, null, x, 1.25, -2.2);
+  rbox(0.36, 0.12, 0.01, 0.003, M(0x22313a, { roughness: 0.3 }), null, -3.15, 1.7, -2.22);
+  const jar = [0xd94f30, 0xf2b134, 0x6aa84f, 0xe8e2d4, 0x8e5a3c, 0xc8c2b8], glass = M(0xf4f6f7, { transparent: true, opacity: 0.55, roughness: 0.1 }), jarLid = M(0xd0392b);
+  for (const y of [1.55, 1.95]) { box(0.36, 0.025, 2.2, steel, null, -3.81, y, -0.75); for (let i = 0; i < 9; i++) { const h = 0.18 - (i % 3) * 0.03, z = -1.7 + i * 0.23; cyl(0.055, 0.055, h, glass, null, -3.81, y + 0.012 + h / 2, z, 18); cyl(0.05, 0.05, h * 0.7, M(jar[(i + (y > 1.7 ? 3 : 0)) % 6], { roughness: 0.8 }), null, -3.81, y + 0.012 + h * 0.35, z, 14); cyl(0.057, 0.057, 0.015, jarLid, null, -3.81, y + 0.012 + h + 0.007, z, 18); } }
   // prep table
   const PX = -2.2, PZ = 0.6;
-  box(1.6, 0.04, 0.8, steel, null, PX, 0.9, PZ); box(1.5, 0.02, 0.7, steelDark, null, PX, 0.22, PZ);
-  for (const [x, z] of [[-0.75, -0.35], [0.75, -0.35], [-0.75, 0.35], [0.75, 0.35]]) cyl(0.02, 0.02, 0.88, steelDark, null, PX + x, 0.45, PZ + z, 10);
-  box(0.45, 0.025, 0.3, M(0xb98a55), null, PX, 0.935, PZ + 0.15);
-  [[-0.3, 0x5c9a3a], [-0.22, 0xc0392b], [0.35, 0xe67e22], [0.45, 0x7a9e3a], [0.4, 0xc0392b]].forEach(([x, c], i) => sph(0.035, M(c, { roughness: 0.4 }), null, PX + x, 0.955, PZ - 0.1 + (i % 2) * 0.08));
-  add(new T.Mesh(new T.SphereGeometry(0.11, 24, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), M(0xe9edef, { side: T.DoubleSide, metalness: 0.3 })), null, PX + 0.4, 1.03, PZ + 0.15);
+  box(1.6, 0.04, 0.8, steel, null, PX, 0.9, PZ); box(1.52, 0.02, 0.72, steelDim, null, PX, 0.22, PZ);
+  for (const [x, z] of [[-0.76, -0.36], [0.76, -0.36], [-0.76, 0.36], [0.76, 0.36]]) cyl(0.02, 0.02, 0.88, steelDim, null, PX + x, 0.44, PZ + z, 12);
+  const wood = tex(128, 64, (g) => { g.fillStyle = '#c9a06a'; g.fillRect(0, 0, 128, 64); g.strokeStyle = 'rgba(120,80,40,.25)'; for (let i = 0; i < 30; i++) { g.beginPath(); g.moveTo(0, Math.random() * 64); g.bezierCurveTo(40, Math.random() * 64, 80, Math.random() * 64, 128, Math.random() * 64); g.stroke(); } });
+  rbox(0.46, 0.025, 0.3, 0.006, M(0xffffff, { map: wood, roughness: 0.7 }), null, PX, 0.934, PZ + 0.15);
+  [[-0.32, 0xc0392b, 0.04], [-0.24, 0xc0392b, 0.035], [0.35, 0xe67e22, 0.03], [0.42, 0x6a8f2f, 0.045], [0.0, 0xf1e7d0, 0.03], [0.05, 0xf1e7d0, 0.028]].forEach(([x, c, r], i) => sph(r, M(c, { roughness: 0.35 }), null, PX + x, 0.92 + r, PZ - 0.1 + (i % 2) * 0.07));
+  add(new T.Mesh(new T.SphereGeometry(0.12, 32, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), M(0xe9edef, { side: T.DoubleSide, metalness: 0.8, roughness: 0.25 })), null, PX + 0.55, 1.04, PZ + 0.15);
 
   // ---------- people
-  function person(apronCol, skin) {
-    const g = new T.Group(), cloth = M(0xf2f2ef), trousers = M(0x2b2f33), sk = M(skin, { roughness: 0.7 });
-    cyl(0.06, 0.055, 0.82, trousers, g, -0.085, 0.41, 0); cyl(0.06, 0.055, 0.82, trousers, g, 0.085, 0.41, 0);
-    cyl(0.17, 0.15, 0.62, cloth, g, 0, 1.12, 0, 20);
-    box(0.3, 0.6, 0.02, M(apronCol), g, 0, 0.98, 0.16);
-    sph(0.105, sk, g, 0, 1.56, 0);
-    cyl(0.095, 0.1, 0.15, cloth, g, 0, 1.71, 0, 20);
-    const arm = x => { const a = new T.Group(); a.position.set(x, 1.38, 0); cyl(0.045, 0.038, 0.52, cloth, a, 0, -0.26, 0, 10); sph(0.04, sk, a, 0, -0.54, 0); g.add(a); return a; };
-    return { g, L: arm(-0.21), R: arm(0.21) };
+  function person(o) {
+    const g = new T.Group(), coat = M(o.coat, { roughness: 0.85 }), pants = M(0x2a2e33, { roughness: 0.9 }), sk = M(o.skin, { roughness: 0.65 });
+    const leg = x => { const hip = new T.Group(); hip.position.set(x, 0.9, 0); const th = cap(0.068, 0.34, pants); th.position.y = -0.2; hip.add(th); const knee = new T.Group(); knee.position.y = -0.42; hip.add(knee); const sh = cap(0.055, 0.34, pants); sh.position.y = -0.2; knee.add(sh); rbox(0.1, 0.07, 0.24, 0.025, rubber, knee, 0, -0.43, 0.04); g.add(hip); return { hip, knee }; };
+    leg(-0.09); leg(0.09);
+    const torso = cap(0.17, 0.34, coat); torso.position.y = 1.2; torso.scale.z = 0.72; g.add(torso);
+    for (let i = 0; i < 4; i++) sph(0.011, M(0x2a2e33), g, 0.06, 1.38 - i * 0.07, 0.115);
+    add(new T.Mesh(new T.CylinderGeometry(0.175, 0.21, 0.72, 20, 1, true, -1.05, 2.1), M(o.apron, { roughness: 0.9, side: T.DoubleSide })), g, 0, 0.94, 0).scale.z = 0.78;
+    cyl(0.045, 0.05, 0.08, sk, g, 0, 1.5, 0, 12);
+    sph(0.1, sk, g, 0, 1.63, 0).scale.set(0.92, 1.1, 1);
+    sph(0.016, sk, g, 0, 1.62, 0.098);
+    for (const s of [-1, 1]) sph(0.022, sk, g, s * 0.093, 1.63, 0);
+    if (o.cap) { cyl(0.09, 0.095, 0.05, M(0xf6f6f2), g, 0, 1.73, 0, 24); sph(0.11, M(0xf6f6f2, { roughness: 0.95 }), g, 0, 1.82, 0).scale.set(1, 0.75, 1); }
+    else add(new T.Mesh(new T.SphereGeometry(0.104, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), M(0x1d1714, { roughness: 0.9 })), g, 0, 1.645, -0.005).scale.set(0.95, 1.1, 1.02);
+    const arm = x => { const sh = new T.Group(); sh.position.set(x, 1.43, 0); const up = cap(0.05, 0.22, coat); up.position.y = -0.15; sh.add(up); const el = new T.Group(); el.position.y = -0.3; sh.add(el); const fo = cap(0.04, 0.2, o.sleeve ? sk : coat); fo.position.y = -0.13; el.add(fo); sph(0.042, sk, el, 0, -0.29, 0).scale.set(0.8, 1.1, 0.6); const tool = new T.Group(); tool.position.y = -0.3; el.add(tool); g.add(sh); return { sh, el, tool }; };
+    return { g, torso, la: arm(-0.215), ra: arm(0.215) };
   }
-  const cook = person(0x3b5b7a, 0x8d5a3b); cook.g.position.set(-1.0, 0, -1.95); cook.g.rotation.y = Math.PI; scene.add(cook.g);
-  const prep = person(0x7a3b3b, 0xa86e4b); prep.g.position.set(PX, 0, PZ + 0.75); prep.g.rotation.y = Math.PI; scene.add(prep.g);
+  const cook = person({ coat: 0xf3f3ef, apron: 0x324a63, skin: 0x7a4b2e, cap: true });
+  cook.g.position.set(-1.0, 0, -1.92); cook.g.rotation.y = Math.PI; scene.add(cook.g);
+  rod(new T.Vector3(0, 0, 0), new T.Vector3(0, -0.36, 0.04), 0.006, alu, cook.ra.tool); sph(0.03, alu, cook.ra.tool, 0, -0.37, 0.05).scale.set(1, 0.5, 1);
+  const prep = person({ coat: 0xefeee9, apron: 0x7b3a32, skin: 0x9a6640, cap: false, sleeve: true });
+  prep.g.position.set(PX, 0, PZ + 0.62); prep.g.rotation.y = Math.PI; scene.add(prep.g);
+  box(0.012, 0.11, 0.025, M(0x2b1a10), prep.ra.tool, 0, 0.02, 0); box(0.003, 0.15, 0.035, alu, prep.ra.tool, 0, -0.1, 0.005);
 
-  // ---------- router on the wall
-  const routerPos = new T.Vector3(2.55, 2.05, -2.86);
-  box(0.3, 0.02, 0.18, M(0x9aa3a8), null, 2.55, 2.0, -2.9);
-  box(0.26, 0.045, 0.15, M(0x2b3034, { roughness: 0.4 }), null, 2.55, 2.035, -2.88);
-  for (const x of [2.45, 2.65]) rod(new T.Vector3(x, 2.05, -2.94), new T.Vector3(x, 2.25, -2.94), 0.006, M(0x23272a));
-  const routerLed = sph(0.006, new T.MeshBasicMaterial({ color: 0x2e9b45 }), null, 2.45, 2.04, -2.803);
-  // wall socket
-  box(0.09, 0.09, 0.015, M(0xf2f4f5), null, 0.75, 0.35, -2.29);
+  // ---------- site router on a wall shelf, power strip on the floor
+  const RX = 1.55, routerPos = new T.Vector3(RX, 2.08, -2.86);
+  box(0.3, 0.015, 0.2, steelDim, null, RX, 2.0, -2.9);
+  rbox(0.26, 0.04, 0.16, 0.01, M(0x23272b, { roughness: 0.45 }), null, RX, 2.03, -2.89);
+  for (const d of [-0.11, 0.11]) rod(new T.Vector3(RX + d, 2.04, -2.96), new T.Vector3(RX + d * 1.3, 2.26, -2.96), 0.007, M(0x23272b));
+  const routerLed = sph(0.005, new T.MeshBasicMaterial({ color: 0x2e9b45, toneMapped: false }), null, RX - 0.1, 2.035, -2.809);
+  tube([[RX + 0.1, 2.02, -2.97], [RX + 0.12, 1.5, -2.985], [RX + 0.15, 1.02, -2.985]], 0.003, M(0x23272b));
+  const white = M(0xf2f2ef, { roughness: 0.5 });
+  rbox(0.26, 0.035, 0.06, 0.008, white, null, 0.6, 0.018, -2.22);
+  for (let i = 0; i < 4; i++) box(0.03, 0.002, 0.03, M(0x9aa0a4), null, 0.5 + i * 0.06, 0.036, -2.22);
+  tube([[0.73, 0.018, -2.22], [0.85, 0.01, -2.4], [0.9, 0.01, -2.9], [0.9, 0.3, -2.985]], 0.003, white);
+  rbox(0.09, 0.09, 0.012, 0.006, white, null, 0.9, 0.32, -2.99);
 
   // ---------- the logger rig
   const rig = new T.Group(); rig.position.set(0.05, 0, -1.85); scene.add(rig);
-  const rigPick = o => o.traverse(m => { if (m.isMesh) m.userData.pick = m.userData.pick || 'rig'; });
-  const standM = M(0x23282c, { metalness: 0.4, roughness: 0.45 }), whiteM = M(0xece8de, { roughness: 0.5 });
-  for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2 + 0.4; rod(new T.Vector3(0, 0.38, 0), new T.Vector3(Math.cos(a) * 0.3, 0.01, Math.sin(a) * 0.3), 0.008, standM, rig); }
-  cyl(0.016, 0.016, 0.06, standM, rig, 0, 0.38, 0);
-  cyl(0.012, 0.012, 0.84, standM, rig, 0, 0.78, 0);
-  rod(new T.Vector3(0, 1.1, 0), new T.Vector3(-0.21, 1.1, 0), 0.005, whiteM, rig);
-  rod(new T.Vector3(0, 1.19, 0), new T.Vector3(0.26, 1.19, 0), 0.006, whiteM, rig);
-  cyl(0.02, 0.02, 0.03, standM, rig, 0, 1.1, 0); cyl(0.02, 0.02, 0.03, standM, rig, 0, 1.19, 0);
-  rigPick(rig);
+  const standM = M(0x1d2125, { metalness: 0.55, roughness: 0.4 }), plastic = M(0x2a2d30, { roughness: 0.6 });
+  for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2 + 0.4, foot = new T.Vector3(Math.cos(a) * 0.32, 0.015, Math.sin(a) * 0.32); rod(new T.Vector3(0, 0.46, 0), foot, 0.009, standM, rig); sph(0.016, rubber, rig, foot.x, 0.012, foot.z); }
+  cyl(0.022, 0.022, 0.07, plastic, rig, 0, 0.46, 0, 16);
+  cyl(0.014, 0.014, 0.4, standM, rig, 0, 0.66, 0, 16);
+  cyl(0.02, 0.02, 0.04, plastic, rig, 0, 0.86, 0, 16); cyl(0.01, 0.012, 0.03, plastic, rig, 0.026, 0.86, 0, 10).rotation.z = Math.PI / 2;
+  cyl(0.011, 0.011, 0.31, alu, rig, 0, 1.015, 0, 16);
+  rbox(0.05, 0.035, 0.035, 0.005, plastic, rig, 0, 1.17, 0);
+  box(0.6, 0.014, 0.014, alu, rig, 0.02, 1.17, 0);
+  for (const x of [-0.28, 0.32]) box(0.016, 0.016, 0.016, plastic, rig, x, 1.17, 0);
+  rig.traverse(m => { if (m.isMesh) m.userData.pick = 'rig'; });
 
-  // globe (front and back halves so it can be cut open)
-  const globe = new T.Group(); globe.position.set(-0.235, 1.1, 0); rig.add(globe);
-  const gR = 0.025;
-  const globeFrontM = M(0x0b0c0d, { roughness: 0.9, transparent: true });
-  const gFront = add(new T.Mesh(new T.SphereGeometry(gR, 40, 24, 0, Math.PI), globeFrontM), globe);
-  const gBack = add(new T.Mesh(new T.SphereGeometry(gR, 40, 24, Math.PI, Math.PI), M(0x0b0c0d, { roughness: 0.9, side: T.DoubleSide })), globe);
-  const gInner = add(new T.Mesh(new T.SphereGeometry(gR * 0.97, 40, 24, Math.PI, Math.PI), M(0x24282b, { side: T.BackSide, roughness: 1 })), globe);
-  const gRim = add(new T.Mesh(new T.TorusGeometry(gR * 0.985, 0.0009, 6, 48), M(0x666c70, { metalness: 0.6 })), globe); gRim.visible = false;
-  rod(new T.Vector3(0.03, 0, 0), new T.Vector3(0.002, 0, 0), 0.0022, M(0xc9d1d6, { metalness: 0.8, roughness: 0.25 }), globe);
-  cyl(0.005, 0.005, 0.006, M(0xe9e4d8), globe, 0.0255, 0, 0).rotation.z = Math.PI / 2;
-  const tipM = new T.MeshBasicMaterial({ color: 0xff5a2a });
-  const gTip = sph(0.0032, tipM, globe, 0, 0, 0);
-  const gGlow = sprite(0xff5a2a, 0.12, globe, 0, 0, 0, 0);
-  const gTipGlow = sprite(0xff5a2a, 0.02, globe, 0, 0, 0, 0);
+  // globe: hangs from the bar, probe enters from the top
+  const gR = 0.025, globe = new T.Group(); globe.position.set(-0.24, 1.1, 0); rig.add(globe);
+  const gMat = M(0x0c0d0e, { roughness: 0.95, transparent: true, envMapIntensity: 0.15 });
+  const gFront = add(new T.Mesh(new T.SphereGeometry(gR, 48, 32, 0, Math.PI), gMat), globe);
+  add(new T.Mesh(new T.SphereGeometry(gR, 48, 32, Math.PI, Math.PI), M(0x0c0d0e, { roughness: 0.95, envMapIntensity: 0.15 })), globe);
+  add(new T.Mesh(new T.SphereGeometry(gR * 0.965, 48, 32, Math.PI, Math.PI), M(0x6b6f72, { side: T.BackSide, metalness: 0.6, roughness: 0.55 })), globe);
+  const rim = add(new T.Mesh(new T.RingGeometry(gR * 0.965, gR, 48), M(0x8a8f92, { metalness: 0.8, roughness: 0.4, side: T.DoubleSide })), globe); rim.visible = false;
+  cyl(0.006, 0.0065, 0.01, M(0x2a2d30), globe, 0, gR + 0.004, 0, 6);
+  cyl(0.0035, 0.0035, 0.045, M(0x151515), globe, 0, gR + 0.028, 0, 10);
+  rod(new T.Vector3(0, gR + 0.004, 0), new T.Vector3(0, 0.003, 0), 0.0023, M(0xd4dade, { metalness: 0.9, roughness: 0.2 }), globe);
+  const tipM = new T.MeshBasicMaterial({ color: 0xff6a3a, toneMapped: false });
+  sph(0.0028, tipM, globe, 0, 0.002, 0);
+  const tipGlow = sprite(0xff6a3a, 0.018, globe, 0, 0.002, 0);
   globe.traverse(m => { if (m.isMesh) m.userData.pick = 'globe'; });
 
-  // radiation shield
-  const shield = new T.Group(); shield.position.set(0.3, 1.1, 0); rig.add(shield);
-  const plateM = M(0xfafafa, { roughness: 0.55, side: T.DoubleSide, transparent: true });
-  const cap = cyl(0.072, 0.072, 0.006, plateM, shield, 0, 0.088, 0, 40);
+  // radiation shield: saucers with centre holes on three threaded rods
+  const shield = new T.Group(); shield.position.set(0.3, 1.085, 0); rig.add(shield);
+  const plateM = M(0xf7f7f5, { roughness: 0.5, side: T.DoubleSide, transparent: true, envMapIntensity: 0.4 });
+  const saucer = new T.LatheGeometry([new T.Vector2(0.024, 0.0075), new T.Vector2(0.03, 0.0072), new T.Vector2(0.066, -0.004), new T.Vector2(0.068, -0.0055), new T.Vector2(0.066, -0.0058), new T.Vector2(0.03, 0.0058), new T.Vector2(0.024, 0.006)], 56);
+  const capG = new T.LatheGeometry([new T.Vector2(0, 0.012), new T.Vector2(0.03, 0.011), new T.Vector2(0.07, -0.002), new T.Vector2(0.072, -0.004), new T.Vector2(0.07, -0.0045), new T.Vector2(0, 0.0105)], 56);
+  const nutG = new T.CylinderGeometry(0.0035, 0.0035, 0.003, 6);
+  const rodPos = [0, 1, 2].map(i => { const a = i / 3 * Math.PI * 2 + 0.5; return [Math.cos(a) * 0.05, Math.sin(a) * 0.05]; });
   const plates = [];
-  for (let i = 0; i < 6; i++) { const p = add(new T.Mesh(new T.CylinderGeometry(0.068, 0.045, 0.012, 40, 1, true), plateM), shield, 0, 0.066 - i * 0.018, 0); plates.push(p); }
-  const rodsS = [];
-  for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2 + 0.5; rodsS.push(cyl(0.0022, 0.0022, 0.13, M(0x9aa4ab, { metalness: 0.6 }), shield, Math.cos(a) * 0.056, 0.03, Math.sin(a) * 0.056, 8)); }
-  rod(new T.Vector3(-0.04, 0.09, 0), new T.Vector3(-0.04, 0.12, 0), 0.006, whiteM, shield);
-  const shtM = M(0x1f6fd1, { emissive: 0x000000 });
-  const sht = box(0.016, 0.012, 0.0016, shtM, shield, 0, 0.0, 0);
-  box(0.004, 0.004, 0.001, M(0x111111), shield, 0, 0.0, 0.0012);
-  tube([[0, 0.006, 0], [0, 0.04, 0], [0.002, 0.085, 0]], 0.0012, M(0xbfbfbf), shield);
-  const shtGlow = sprite(0x6cb4ff, 0.03, shield, 0, 0, 0.002, 0);
-  const air = [];
-  for (let i = 0; i < 24; i++) { const s = sph(0.003, new T.MeshBasicMaterial({ color: 0x9fd4ff, transparent: true, opacity: 0 }), shield); s.userData = { lane: i % 5, ph: Math.random(), pick: 'shield' }; air.push(s); }
+  for (let i = 0; i < 8; i++) {
+    const pg = new T.Group(); shield.add(pg);
+    add(new T.Mesh(i === 0 ? capG : saucer, plateM), pg);
+    for (const [x, z] of rodPos) { add(new T.Mesh(nutG, nutM), pg, x, 0.009, z); add(new T.Mesh(nutG, nutM), pg, x, -0.003, z); }
+    plates.push(pg);
+  }
+  const threads = rodPos.map(([x, z]) => cyl(0.0018, 0.0018, 1, M(0xb9bfc3, { metalness: 0.85, roughness: 0.35 }), shield, x, 0, z, 8));
+  cyl(0.004, 0.004, 0.08, alu, shield, 0, 0.06, 0, 10);
+  rbox(0.018, 0.014, 0.0016, 0.0006, M(0x5a2a8a, { roughness: 0.5 }), shield, 0, -0.005, 0);
+  box(0.0035, 0.0035, 0.0012, M(0xf2f2f2), shield, 0, -0.004, 0.0014);
+  for (let i = 0; i < 4; i++) box(0.0016, 0.003, 0.0012, M(0xd9b44a, { metalness: 0.8 }), shield, -0.0045 + i * 0.003, 0.0013, 0.0012);
+  tube([[0, 0.002, 0], [0.001, 0.03, 0.002], [0.0, 0.06, 0.004]], 0.0014, M(0xa9a9a9), shield);
+  const shtGlow = sprite(0x7db8ff, 0.028, shield, 0, -0.005, 0.002);
+  const airDots = Array.from({ length: 24 }, (_, i) => { const s = sph(0.0026, new T.MeshBasicMaterial({ color: 0x9fd4ff, transparent: true, opacity: 0, toneMapped: false }), shield); s.userData = { lane: i % 6, ph: Math.random() }; return s; });
   shield.traverse(m => { if (m.isMesh) m.userData.pick = 'shield'; });
 
-  // electronics box (front lid hinged at the bottom)
-  const BW = 0.17, BH = 0.13, BD = 0.08;
-  const ebox = new T.Group(); ebox.position.set(0, 0.65, 0.055); rig.add(ebox);
-  const absM = M(0xd6dadd, { roughness: 0.45 });
-  box(BW, BH, 0.004, absM, ebox, 0, 0, -BD / 2 + 0.002);
-  box(BW, 0.004, BD, absM, ebox, 0, BH / 2 - 0.002, 0); box(BW, 0.004, BD, absM, ebox, 0, -BH / 2 + 0.002, 0);
-  box(0.004, BH, BD, absM, ebox, -BW / 2 + 0.002, 0, 0); box(0.004, BH, BD, absM, ebox, BW / 2 - 0.002, 0, 0);
-  box(0.04, 0.05, 0.03, standM, ebox, 0, 0, -BD / 2 - 0.02);
+  // IP65 box clamped to the lower tube, lid hinged at the bottom
+  const BW = 0.17, BH = 0.13, BD = 0.08, ebox = new T.Group(); ebox.position.set(0, 0.65, 0.056); rig.add(ebox);
+  const abs = M(0xd2d5d7, { roughness: 0.42, envMapIntensity: 0.5 });
+  box(BW, BH, 0.004, abs, ebox, 0, 0, -BD / 2 + 0.002);
+  box(BW, 0.004, BD, abs, ebox, 0, BH / 2 - 0.002, 0); box(BW, 0.004, BD, abs, ebox, 0, -BH / 2 + 0.002, 0);
+  box(0.004, BH, BD, abs, ebox, -BW / 2 + 0.002, 0, 0); box(0.004, BH, BD, abs, ebox, BW / 2 - 0.002, 0, 0);
+  for (const y of [-0.04, 0.04]) { add(new T.Mesh(new T.TorusGeometry(0.016, 0.0022, 6, 24), steel), ebox, 0, y, -0.056).rotation.x = Math.PI / 2; box(0.03, 0.012, 0.012, plastic, ebox, 0, y, -0.046); }
   const lidPivot = new T.Group(); lidPivot.position.set(0, -BH / 2, BD / 2); ebox.add(lidPivot);
-  const lidTex = canvasTex(340, 260, (g, w, h) => { g.fillStyle = '#e4e7e9'; g.fillRect(0, 0, w, h); g.fillStyle = '#2b3236'; g.font = '600 30px Archivo, sans-serif'; g.fillText('Simmmer', 26, 70); g.font = '22px Archivo, sans-serif'; g.fillText('SIM-07 · heat logger', 26, 104); g.fillText('Kitchen K-01', 26, 134); g.fillStyle = '#9aa3a8'; for (const [x, y] of [[14, 14], [w - 14, 14], [14, h - 14], [w - 14, h - 14]]) { g.beginPath(); g.arc(x, y, 7, 0, 7); g.fill(); } g.strokeStyle = '#b5bdc2'; g.lineWidth = 3; g.strokeRect(6, 6, w - 12, h - 12); });
-  const lid = box(BW + 0.004, BH + 0.004, 0.006, M(0xffffff, { map: lidTex, roughness: 0.45 }), lidPivot, 0, BH / 2, 0.003);
-  const ledM = new T.MeshBasicMaterial({ color: 0x26313a });
-  const led = sph(0.003, ledM, lidPivot, BW / 2 - 0.022, BH - 0.022, 0.0065);
-  const ledGlow = sprite(0x57e06b, 0.035, lidPivot, BW / 2 - 0.022, BH - 0.022, 0.008, 0);
-  for (const x of [-0.045, 0, 0.045]) cyl(0.007, 0.006, 0.012, M(0x2f3438), ebox, x, -BH / 2 - 0.006, 0.01, 12);
+  const lidTex = tex(340, 260, (g, w, h) => { g.fillStyle = '#d9dcde'; g.fillRect(0, 0, w, h); g.fillStyle = '#f6f6f4'; g.fillRect(34, 150, 190, 70); g.fillStyle = '#2b3236'; g.font = '600 22px Archivo, sans-serif'; g.fillText('SIMMMER', 46, 180); g.font = '17px Archivo, sans-serif'; g.fillText('SIM-07  K-01', 46, 206); noise(g, w, h, 0.05, 3000); });
+  rbox(BW + 0.004, BH + 0.004, 0.008, 0.003, M(0xffffff, { map: lidTex, roughness: 0.42 }), lidPivot, 0, BH / 2, 0.004);
+  for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) cyl(0.004, 0.004, 0.002, nutM, lidPivot, x * (BW / 2 - 0.01), BH / 2 + y * (BH / 2 - 0.01), 0.0085, 16).rotation.x = Math.PI / 2;
+  const ledM = new T.MeshBasicMaterial({ color: 0x26313a, toneMapped: false });
+  sph(0.0028, ledM, lidPivot, BW / 2 - 0.024, BH - 0.024, 0.008);
+  const ledGlow = sprite(0x57e06b, 0.03, lidPivot, BW / 2 - 0.024, BH - 0.024, 0.009);
+  for (const x of [-0.045, 0, 0.045]) { cyl(0.0075, 0.0075, 0.006, M(0x2f3438), ebox, x, -BH / 2 - 0.003, 0.012, 6); cyl(0.0055, 0.006, 0.012, M(0x3a4046), ebox, x, -BH / 2 - 0.012, 0.012, 16); }
   ebox.traverse(m => { if (m.isMesh) m.userData.pick = 'box'; });
 
-  // parts inside the box (board plane at z = -0.034)
-  const Z0 = -BD / 2 + 0.006;
-  const partMeshes = {};
-  const part = (id, ...meshes) => { partMeshes[id] = meshes; meshes.forEach(m => { m.userData.pick = 'part:' + id; m.userData.base = m.material.emissive ? m.material.emissive.getHex() : 0; }); };
-  box(0.15, 0.11, 0.0016, M(0x2e6b3c, { roughness: 0.6 }), ebox, 0, 0.002, Z0 - 0.001).userData.pick = 'box';
-  const pcbB = () => M(0x1d5fbf, { roughness: 0.5 }), pcbK = () => M(0x141618, { roughness: 0.5 });
-  const espB = box(0.052, 0.028, 0.0016, pcbK(), ebox, 0.005, 0.028, Z0 + 0.004);
-  const espCan = box(0.018, 0.016, 0.003, M(0xc8ced2, { metalness: 0.8, roughness: 0.3 }), ebox, 0.014, 0.028, Z0 + 0.0065);
-  const espAnt = box(0.008, 0.018, 0.0008, M(0x2a2d30), ebox, 0.026, 0.028, Z0 + 0.0052);
-  const espUsb = box(0.007, 0.008, 0.003, M(0xc8ced2, { metalness: 0.8 }), ebox, -0.021, 0.028, Z0 + 0.0063);
-  const hdrM = M(0x111111);
-  box(0.044, 0.0025, 0.004, hdrM, ebox, 0.004, 0.0405, Z0 + 0.002); box(0.044, 0.0025, 0.004, hdrM, ebox, 0.004, 0.0155, Z0 + 0.002);
+  // ---------- inside the box
+  const Z0 = -BD / 2 + 0.006, partMeshes = {};
+  const part = (id, ...ms) => { partMeshes[id] = ms; ms.forEach(m => { m.userData.pick = 'part:' + id; }); };
+  const perf = tex(256, 192, (g, w, h) => { g.fillStyle = '#c9a66b'; g.fillRect(0, 0, w, h); for (let x = 4; x < w; x += 7) for (let y = 4; y < h; y += 7) { g.fillStyle = '#b07a3a'; g.beginPath(); g.arc(x, y, 2, 0, 7); g.fill(); g.fillStyle = '#5a4020'; g.beginPath(); g.arc(x, y, 0.8, 0, 7); g.fill(); } });
+  box(0.15, 0.11, 0.0016, M(0xffffff, { map: perf, roughness: 0.7 }), ebox, 0, 0.002, Z0 - 0.001).userData.pick = 'box';
+  for (const [x, y] of [[-0.068, -0.048], [0.068, -0.048], [-0.068, 0.052], [0.068, 0.052]]) cyl(0.003, 0.003, 0.006, nutM, ebox, x, y, Z0 - 0.003, 10).rotation.x = Math.PI / 2;
+  const blue = () => M(0x1d5fbf, { roughness: 0.45 }), blk = () => M(0x141618, { roughness: 0.45 }), chrome = () => M(0xc8ced2, { metalness: 0.9, roughness: 0.25 });
+  // ESP32 DevKit
+  const espTex = tex(256, 140, (g, w, h) => { g.fillStyle = '#16191b'; g.fillRect(0, 0, w, h); g.fillStyle = '#d7b24a'; for (let i = 0; i < 15; i++) { g.beginPath(); g.arc(20 + i * 15, 10, 4, 0, 7); g.fill(); g.beginPath(); g.arc(20 + i * 15, h - 10, 4, 0, 7); g.fill(); } g.strokeStyle = '#d7b24a'; g.lineWidth = 2; g.beginPath(); g.moveTo(236, 30); for (let i = 0; i < 6; i++) g.lineTo(i % 2 ? 250 : 236, 36 + i * 12); g.stroke(); g.fillStyle = '#cfd4d6'; g.font = '10px sans-serif'; g.fillText('ESP32-DEVKIT-V1', 70, 124); });
+  const espB = box(0.052, 0.028, 0.0016, M(0xffffff, { map: espTex, roughness: 0.45 }), ebox, 0.005, 0.028, Z0 + 0.008);
+  const canTex = tex(128, 128, (g, w, h) => { g.fillStyle = '#c4cacd'; g.fillRect(0, 0, w, h); noise(g, w, h, 0.08, 1500); g.fillStyle = '#4a5054'; g.font = 'bold 14px sans-serif'; g.fillText('ESP-WROOM-32', 10, 50); g.font = '11px sans-serif'; g.fillText('Wi-Fi + BT', 10, 72); });
+  const espCan = box(0.017, 0.016, 0.0028, M(0xffffff, { map: canTex, metalness: 0.7, roughness: 0.35 }), ebox, 0.013, 0.028, Z0 + 0.0102);
+  const espUsb = box(0.0075, 0.0055, 0.003, chrome(), ebox, -0.0215, 0.028, Z0 + 0.0102);
+  box(0.004, 0.004, 0.0022, blk(), ebox, -0.012, 0.022, Z0 + 0.0097); box(0.004, 0.004, 0.0022, blk(), ebox, -0.012, 0.034, Z0 + 0.0097);
+  box(0.0045, 0.0035, 0.0018, blk(), ebox, -0.004, 0.034, Z0 + 0.0096);
+  const pins = new T.InstancedMesh(new T.BoxGeometry(0.0006, 0.0006, 0.006), M(0xd9b44a, { metalness: 0.9, roughness: 0.25 }), 30), mtx = new T.Matrix4();
+  for (let i = 0; i < 30; i++) { mtx.makeTranslation(-0.0135 + (i % 15) * 0.00254, i < 15 ? 0.0405 : 0.0155, Z0 + 0.004); pins.setMatrixAt(i, mtx); } ebox.add(pins);
+  box(0.039, 0.0025, 0.0025, blk(), ebox, 0.004, 0.0405, Z0 + 0.006); box(0.039, 0.0025, 0.0025, blk(), ebox, 0.004, 0.0155, Z0 + 0.006);
   part('esp', espB, espCan, espUsb);
-  const antGlow = sprite(0x6cb4ff, 0.05, ebox, 0.026, 0.028, Z0 + 0.008, 0);
-  part('sd', box(0.022, 0.03, 0.0016, pcbB(), ebox, 0.056, 0.024, Z0 + 0.004), box(0.016, 0.015, 0.002, M(0xc8ced2, { metalness: 0.8 }), ebox, 0.056, 0.02, Z0 + 0.0058));
-  part('ldo', box(0.007, 0.005, 0.003, pcbK(), ebox, -0.042, 0.03, Z0 + 0.003), (() => { const c = cyl(0.0045, 0.0045, 0.012, M(0x1a2a5a, { roughness: 0.4 }), ebox, -0.032, 0.03, Z0 + 0.007, 16); c.rotation.x = Math.PI / 2; return c; })());
-  part('sw', box(0.011, 0.006, 0.006, pcbK(), ebox, -0.06, 0.036, Z0 + 0.003), box(0.003, 0.003, 0.004, M(0xf2f2f2), ebox, -0.058, 0.036, Z0 + 0.007));
-  part('tp', box(0.026, 0.017, 0.0016, pcbB(), ebox, -0.05, -0.008, Z0 + 0.003), box(0.007, 0.005, 0.0025, M(0xc8ced2, { metalness: 0.8 }), ebox, -0.06, -0.008, Z0 + 0.0048), box(0.002, 0.002, 0.001, new T.MeshBasicMaterial({ color: 0xff3b30 }), ebox, -0.042, -0.004, Z0 + 0.0042));
-  const r1 = cyl(0.0012, 0.0012, 0.006, M(0xd9c7a1), ebox, -0.022, -0.004, Z0 + 0.0025, 10); r1.rotation.z = Math.PI / 2;
-  const r2 = cyl(0.0012, 0.0012, 0.006, M(0xd9c7a1), ebox, -0.022, -0.012, Z0 + 0.0025, 10); r2.rotation.z = Math.PI / 2;
-  part('div', r1, r2);
-  const coin = cyl(0.0085, 0.0085, 0.0028, M(0xd0d5d8, { metalness: 0.85, roughness: 0.25 }), ebox, 0.03, -0.009, Z0 + 0.0058, 24); coin.rotation.x = Math.PI / 2;
-  part('rtc', box(0.036, 0.022, 0.0016, pcbB(), ebox, 0.022, -0.009, Z0 + 0.003), box(0.008, 0.007, 0.0015, pcbK(), ebox, 0.009, -0.009, Z0 + 0.0045), coin);
-  const r3 = cyl(0.0012, 0.0012, 0.006, M(0xd9c7a1), ebox, 0.047, -0.026, Z0 + 0.0025, 10); r3.rotation.z = Math.PI / 2;
-  part('term', box(0.012, 0.024, 0.008, M(0x2f8f4e), ebox, 0.062, -0.012, Z0 + 0.005), r3);
-  const cellBody = cyl(0.0092, 0.0092, 0.064, M(0x2a6fb5, { roughness: 0.35 }), ebox, -0.006, -0.037, Z0 + 0.0105, 24); cellBody.rotation.z = Math.PI / 2;
-  part('cell', box(0.074, 0.021, 0.006, pcbK(), ebox, -0.006, -0.037, Z0 + 0.003), cellBody);
-  const partCentre = { esp: [0.005, 0.028], sd: [0.056, 0.024], ldo: [-0.037, 0.03], sw: [-0.06, 0.036], tp: [-0.05, -0.008], div: [-0.022, -0.008], rtc: [0.022, -0.009], term: [0.062, -0.012], cell: [-0.006, -0.037] };
-  const SHORT = { esp: 'ESP32', sd: 'microSD', ldo: '3.3 V LDO', sw: 'Switch', tp: 'TP4056', div: 'Divider', rtc: 'DS3231', term: 'Sensor cables', cell: '18650 cell' };
+  const antGlow = sprite(0x6cb4ff, 0.04, ebox, 0.026, 0.028, Z0 + 0.012);
+  // SD module with card
+  part('sd', box(0.022, 0.032, 0.0016, blue(), ebox, 0.056, 0.024, Z0 + 0.004), box(0.016, 0.016, 0.0022, chrome(), ebox, 0.056, 0.018, Z0 + 0.006), box(0.011, 0.006, 0.0008, M(0x1f4fa0), ebox, 0.056, 0.008, Z0 + 0.0062));
+  // regulator, capacitor, switch
+  const capTex = tex(64, 64, (g) => { g.fillStyle = '#1b1f2a'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#8c939a'; g.fillRect(44, 0, 12, 64); });
+  const capC = cyl(0.0045, 0.0045, 0.012, M(0xffffff, { map: capTex, roughness: 0.35 }), ebox, -0.032, 0.03, Z0 + 0.007, 18); capC.rotation.x = Math.PI / 2;
+  part('ldo', box(0.0068, 0.0035, 0.0016, blk(), ebox, -0.043, 0.03, Z0 + 0.0018), box(0.0068, 0.0016, 0.0005, chrome(), ebox, -0.043, 0.0325, Z0 + 0.0018), capC);
+  part('sw', box(0.009, 0.0045, 0.0045, blk(), ebox, -0.06, 0.036, Z0 + 0.0025), box(0.0022, 0.0022, 0.003, M(0xf2f2f2), ebox, -0.0585, 0.036, Z0 + 0.0055));
+  // TP4056 with status LEDs
+  const tpRed = new T.MeshBasicMaterial({ color: 0x3a0d0d, toneMapped: false }), tpBlue = new T.MeshBasicMaterial({ color: 0x0d1a3a, toneMapped: false });
+  part('tp', box(0.026, 0.017, 0.0016, blue(), ebox, -0.05, -0.008, Z0 + 0.003), box(0.0075, 0.0055, 0.0025, chrome(), ebox, -0.0605, -0.008, Z0 + 0.005), box(0.004, 0.004, 0.0012, blk(), ebox, -0.048, -0.008, Z0 + 0.0042));
+  box(0.0016, 0.0012, 0.0008, tpRed, ebox, -0.042, -0.004, Z0 + 0.0042); box(0.0016, 0.0012, 0.0008, tpBlue, ebox, -0.042, -0.0115, Z0 + 0.0042);
+  const resTex = tex(64, 16, (g) => { g.fillStyle = '#d8c39a'; g.fillRect(0, 0, 64, 16); ['#5a3a1a', '#111', '#c8a020', '#c8a020'].forEach((c, i) => { g.fillStyle = c; g.fillRect(14 + i * 9, 0, 4, 16); }); });
+  const res = (x, y) => { const r = cyl(0.0011, 0.0011, 0.0062, M(0xffffff, { map: resTex }), ebox, x, y, Z0 + 0.0022, 10); r.rotation.z = Math.PI / 2; rod(new T.Vector3(x - 0.006, y, Z0 + 0.0008), new T.Vector3(x - 0.003, y, Z0 + 0.0022), 0.0002, nutM, ebox, 4); rod(new T.Vector3(x + 0.003, y, Z0 + 0.0022), new T.Vector3(x + 0.006, y, Z0 + 0.0008), 0.0002, nutM, ebox, 4); return r; };
+  part('div', res(-0.022, -0.004), res(-0.022, -0.012));
+  // DS3231 module
+  const rtcCoin = cyl(0.0085, 0.0085, 0.0028, M(0xd8dcdf, { metalness: 0.9, roughness: 0.2 }), ebox, 0.031, -0.009, Z0 + 0.0058, 32); rtcCoin.rotation.x = Math.PI / 2;
+  const chipTex = tex(64, 64, (g) => { g.fillStyle = '#17191b'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#c9cfd2'; g.font = 'bold 12px sans-serif'; g.fillText('DS3231', 8, 30); });
+  part('rtc', box(0.036, 0.022, 0.0016, blue(), ebox, 0.022, -0.009, Z0 + 0.003), box(0.0085, 0.0075, 0.0016, M(0xffffff, { map: chipTex }), ebox, 0.0095, -0.009, Z0 + 0.0046), rtcCoin);
+  // sensor terminals
+  const termB = box(0.012, 0.024, 0.008, M(0x2f8f4e, { roughness: 0.5 }), ebox, 0.062, -0.012, Z0 + 0.005);
+  for (let i = 0; i < 4; i++) cyl(0.0016, 0.0016, 0.001, nutM, ebox, 0.062, -0.021 + i * 0.006, Z0 + 0.0094, 10).rotation.x = Math.PI / 2;
+  part('term', termB, res(0.047, -0.026));
+  // 18650 in its holder
+  const cellTex = tex(256, 64, (g) => { g.fillStyle = '#2a6fb5'; g.fillRect(0, 0, 256, 64); g.fillStyle = '#e9f0f7'; g.font = 'bold 20px sans-serif'; g.fillText('18650  3.7V  2500mAh', 18, 40); });
+  const cell = cyl(0.0092, 0.0092, 0.062, M(0xffffff, { map: cellTex, roughness: 0.3 }), ebox, -0.006, -0.037, Z0 + 0.0105, 28); cell.rotation.z = Math.PI / 2;
+  part('cell', box(0.074, 0.021, 0.006, blk(), ebox, -0.006, -0.037, Z0 + 0.003), cell);
+  cyl(0.004, 0.004, 0.0015, chrome(), ebox, 0.026, -0.037, Z0 + 0.0105, 12).rotation.z = Math.PI / 2;
+  const partCentre = { esp: [0.005, 0.028], sd: [0.056, 0.026], ldo: [-0.037, 0.031], sw: [-0.06, 0.037], tp: [-0.05, -0.007], div: [-0.022, -0.008], rtc: [0.022, -0.008], term: [0.062, -0.011], cell: [-0.006, -0.036] };
 
-  // wires inside the box: bus, colour, from, to
-  const WZ = Z0 + 0.004;
-  const BUSCOL = { pwr: 0xe53935, gnd: 0x222222, i2c: 0xfdd835, '1w': 0xf5f5f5, spi: 0xab47bc, adc: 0xff8f00 };
+  // wires (bus, from, to)
+  const WZ = Z0 + 0.004, BUSCOL = { pwr: 0xd32f2f, gnd: 0x1e1e1e, i2c: 0xf2c218, '1w': 0xf0f0f0, spi: 0x8e44ad, adc: 0xef8a12 };
   const WIRES = [
-    ['pwr', [-0.03, -0.03], [-0.045, -0.016]], ['pwr', [-0.04, -0.002], [-0.06, 0.032]], ['pwr', [-0.056, 0.036], [-0.044, 0.031]], ['pwr', [-0.036, 0.032], [-0.018, 0.016]],
-    ['pwr', [-0.036, 0.026], [0.012, -0.0]], ['pwr', [-0.034, 0.026], [0.05, 0.012]], ['pwr', [-0.034, 0.024], [0.058, -0.004]],
-    ['gnd', [-0.016, 0.015], [0.006, -0.002]], ['gnd', [-0.014, 0.015], [0.058, -0.02]],
+    ['pwr', [-0.03, -0.03], [-0.045, -0.016]], ['pwr', [-0.04, -0.002], [-0.06, 0.032]], ['pwr', [-0.056, 0.036], [-0.044, 0.031]], ['pwr', [-0.036, 0.032], [-0.017, 0.016]],
+    ['pwr', [-0.036, 0.026], [0.012, 0.0]], ['pwr', [-0.034, 0.026], [0.05, 0.01]], ['pwr', [-0.034, 0.024], [0.058, -0.004]],
+    ['gnd', [-0.015, 0.015], [0.006, -0.002]], ['gnd', [-0.013, 0.015], [0.058, -0.02]],
     ['i2c', [0.0, 0.041], [0.016, 0.0]], ['i2c', [0.004, 0.041], [0.02, 0.0]], ['i2c', [0.0, 0.041], [0.06, -0.002]], ['i2c', [0.004, 0.041], [0.062, -0.006]],
     ['1w', [0.01, 0.016], [0.044, -0.026]], ['1w', [0.05, -0.026], [0.062, -0.018]],
-    ['spi', [0.016, 0.041], [0.05, 0.036]], ['spi', [0.02, 0.041], [0.054, 0.036]], ['spi', [0.024, 0.041], [0.058, 0.036]], ['spi', [0.028, 0.041], [0.062, 0.036]],
+    ['spi', [0.016, 0.041], [0.05, 0.038]], ['spi', [0.019, 0.041], [0.054, 0.038]], ['spi', [0.022, 0.041], [0.058, 0.038]], ['spi', [0.025, 0.041], [0.062, 0.038]],
     ['adc', [-0.022, -0.008], [-0.01, 0.015]]
   ];
   const wires = WIRES.map(([bus, a, b], i) => {
-    const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, WZ + 0.006 + (i % 4) * 0.0015];
-    const m = tube([[a[0], a[1], WZ], mid, [b[0], b[1], WZ]], 0.0007, M(BUSCOL[bus], { roughness: 0.5 }), ebox);
+    const m = tube([[a[0], a[1], WZ], [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, WZ + 0.006 + (i % 4) * 0.0015], [b[0], b[1], WZ]], 0.00065, M(BUSCOL[bus], { roughness: 0.55 }), ebox);
     m.userData.pick = 'box';
-    const pulses = [0, 1].map(k => { const s = sph(0.0016, new T.MeshBasicMaterial({ color: bus === 'gnd' ? 0x888888 : BUSCOL[bus] }), ebox); s.visible = false; s.userData.off = k / 2; return s; });
-    return { bus, mesh: m, pulses };
+    const pulses = [0, 1].map(k => { const s = sph(0.0014, new T.MeshBasicMaterial({ color: bus === 'gnd' ? 0x9a9a9a : BUSCOL[bus], toneMapped: false }), ebox); s.visible = false; s.userData.off = k / 2; return s; });
+    return { bus, curve: m.userData.curve, pulses };
   });
-  // cables outside, with drip loops
-  const cableM = M(0x151515, { roughness: 0.6 }), greyM = M(0xa9a9a9, { roughness: 0.6 });
-  const gcab = tube([[-0.045, 0.578, 0.065], [-0.05, 0.5, 0.075], [-0.04, 0.46, 0.06], [-0.03, 0.5, 0.0], [-0.03, 0.75, 0.0], [-0.02, 1.06, 0.006], [-0.06, 1.098, 0.008], [-0.2, 1.104, 0.004]], 0.0028, cableM, rig);
-  const scab = tube([[0.0, 0.578, 0.065], [0.005, 0.49, 0.08], [0.03, 0.465, 0.05], [0.032, 0.51, 0.0], [0.032, 0.9, 0.0], [0.02, 1.18, 0.008], [0.12, 1.196, 0.008], [0.26, 1.215, 0.0], [0.26, 1.205, 0]], 0.0026, greyM, rig);
-  tube([[0.045, 0.578, 0.065], [0.05, 0.47, 0.09], [0.08, 0.3, 0.2], [0.25, 0.02, 0.35], [0.55, 0.01, 0.0], [0.7, 0.02, -0.38], [0.7, 0.33, -0.43]], 0.003, cableM, rig);
-  [gcab, scab].forEach(c => c.userData.pick = 'rig');
-  const cablePulse = (curve, color) => [0, 1, 2].map(k => { const s = sph(0.004, new T.MeshBasicMaterial({ color }), rig); s.visible = false; s.userData = { off: k / 3, curve }; return s; });
-  const gPulses = cablePulse(gcab.userData.curve, 0xffffff), sPulses = cablePulse(scab.userData.curve, 0xfdd835);
 
-  // Wi-Fi rings and packets
-  const rings = [0, 1, 2].map(i => { const r = new T.Mesh(new T.TorusGeometry(1, 0.012, 6, 48), new T.MeshBasicMaterial({ color: 0x6cb4ff, transparent: true, opacity: 0, depthWrite: false })); scene.add(r); r.userData.off = i / 3; return r; });
+  // cables outside, tied to the tubes, with drip loops under the glands
+  const cableM = M(0x141414, { roughness: 0.55 }), greyM = M(0xa5a5a5, { roughness: 0.55 });
+  const gcab = tube([[-0.045, 0.572, 0.068], [-0.05, 0.5, 0.078], [-0.04, 0.46, 0.06], [-0.022, 0.5, 0.0], [-0.016, 0.75, 0.0], [-0.014, 1.12, 0.0], [-0.04, 1.165, 0.0], [-0.22, 1.165, 0.0], [-0.24, 1.16, 0.0], [-0.24, 1.149, 0]], 0.0028, cableM, rig);
+  const scab = tube([[0.0, 0.572, 0.068], [0.005, 0.49, 0.08], [0.03, 0.465, 0.05], [0.022, 0.51, 0.0], [0.017, 0.9, 0.0], [0.016, 1.12, 0.0], [0.05, 1.163, 0.0], [0.28, 1.163, 0.0], [0.3, 1.155, 0.0], [0.3, 1.147, 0]], 0.0026, greyM, rig);
+  tube([[0.045, 0.572, 0.068], [0.05, 0.46, 0.09], [0.1, 0.25, 0.2], [0.25, 0.015, 0.3], [0.5, 0.012, -0.1], [0.53, 0.02, -0.33], [0.55, 0.03, -0.37]], 0.003, cableM, rig);
+  for (const y of [0.78, 0.95, 1.06]) add(new T.Mesh(new T.TorusGeometry(0.016, 0.0015, 6, 20), black), rig, 0, y, 0).rotation.x = Math.PI / 2;
+  [gcab, scab].forEach(c => c.userData.pick = 'rig');
+  const cablePulses = (curve, color) => [0, 1, 2].map(k => { const s = sph(0.0035, new T.MeshBasicMaterial({ color, toneMapped: false }), rig); s.visible = false; s.userData = { off: k / 3, curve }; return s; });
+  const gPulses = cablePulses(gcab.userData.curve, 0xffffff), sPulses = cablePulses(scab.userData.curve, 0xf2c218);
+
+  // Wi-Fi rings and data packets
+  const rings = [0, 1, 2].map(i => { const r = new T.Mesh(new T.TorusGeometry(1, 0.01, 6, 48), new T.MeshBasicMaterial({ color: 0x6cb4ff, transparent: true, opacity: 0, depthWrite: false, toneMapped: false })); scene.add(r); r.userData.off = i / 3; return r; });
   const packets = Array.from({ length: 10 }, (_, i) => { const s = sph(0.02, new T.MeshBasicMaterial({ color: 0x16a34a, transparent: true, toneMapped: false }), scene); s.visible = false; s.userData.off = i / 10; return s; });
 
   // steam
-  const steam = Array.from({ length: 36 }, (_, i) => { const s = sprite(0xffffff, 0.2, null, 0, 0, 0, 0); s.material.blending = T.NormalBlending; s.userData = { pot: i % pots.length, ph: Math.random() }; return s; });
+  const steam = Array.from({ length: 40 }, (_, i) => { const s = sprite(0xffffff, 0.2, null, 0, 0, 0, false); s.userData = { pot: i % pots.length, ph: Math.random() }; return s; });
 
-  // heat map on the floor
-  const hmC = document.createElement('canvas'); hmC.width = 128; hmC.height = 96;
-  const hmTex = new T.CanvasTexture(hmC); hmTex.encoding = T.sRGBEncoding;
-  const heatPlane = add(new T.Mesh(new T.PlaneGeometry(8, 6), new T.MeshBasicMaterial({ map: hmTex, transparent: true, depthWrite: false })), null, 0, 0.012, 0);
-  heatPlane.rotation.x = -Math.PI / 2; heatPlane.renderOrder = 2;
-  const STOPS = [[24, [46, 125, 209, 0.10]], [27, [46, 155, 69, 0.28]], [29, [242, 169, 0, 0.42]], [32, [198, 40, 40, 0.52]], [35, [122, 11, 11, 0.6]]];
-  const colAt = w => { if (w <= STOPS[0][0]) return STOPS[0][1]; for (let i = 1; i < STOPS.length; i++) if (w <= STOPS[i][0]) { const [a, ca] = STOPS[i - 1], [b, cb] = STOPS[i], f = (w - a) / (b - a); return ca.map((v, j) => v + (cb[j] - v) * f); } return STOPS[STOPS.length - 1][1]; };
-  function drawHeat() {
-    const last = S.trace[S.trace.length - 1] || {}, g = hmC.getContext('2d');
-    g.clearRect(0, 0, 128, 96);
-    if (!S.heat || !isFinite(last.w)) { hmTex.needsUpdate = true; return; }
-    const E = S.env, out = E.out || 28, far = wbgtOf(out + 1.5, rhFrom(out + 1.5, 13), out + 2.3);
-    const src = [-1.0, -2.65], d0 = Math.hypot(0.05 - 0.235 - src[0], -1.85 - src[1]);
-    const img = g.createImageData(128, 96);
-    for (let j = 0; j < 96; j++) for (let i = 0; i < 128; i++) {
-      const x = -4 + (i + 0.5) / 16, z = -3 + (j + 0.5) / 16;
-      const d = Math.hypot(x - src[0], (z - src[1]) * 1.15);
-      const w = far + (last.w - far) * Math.exp(-(d - d0) / 1.25);
-      const c = colAt(Math.min(w, last.w + 3)), k = (j * 128 + i) * 4;
-      img.data[k] = c[0]; img.data[k + 1] = c[1]; img.data[k + 2] = c[2]; img.data[k + 3] = c[3] * 255 * (z < -2.28 && x > -3 ? 0 : 1);
-    }
-    g.putImageData(img, 0, 0); hmTex.needsUpdate = true;
-  }
-
-  // shadows
-  scene.traverse(o => { if (o.isMesh && !(o.material.blending === T.AdditiveBlending) && o !== heatPlane && o !== floor && o !== back && o !== left) { o.castShadow = true; o.receiveShadow = true; } });
+  scene.traverse(o => { if (o.isMesh && !o.material.isMeshBasicMaterial) { o.castShadow = true; o.receiveShadow = true; } });
+  floor.castShadow = false;
 
   // ---------- labels
-  const labelsEl = $('#labels');
-  const LAB = [];
-  const label = (text, pos, views, onClick, cls = '') => { const b = document.createElement('button'); b.className = 'tag ' + cls; b.textContent = text; b.addEventListener('click', e => { e.stopPropagation(); onClick && onClick(); }); labelsEl.appendChild(b); const o = { b, pos, views }; LAB.push(o); return o; };
+  const labelsEl = $('#labels'), LAB = [];
+  const tag = (text, pos, views, onClick, cls = '') => { const b = document.createElement('button'); b.className = 'tag ' + cls; b.textContent = text; b.addEventListener('click', e => { e.stopPropagation(); onClick && onClick(); }); labelsEl.appendChild(b); const o = { b, pos, views, show: () => true }; LAB.push(o); return o; };
   const wpos = (obj, x = 0, y = 0, z = 0) => () => obj.localToWorld(new T.Vector3(x, y, z));
-  const lWb = label('WBGT --', wpos(rig, 0.03, 1.42, 0), ['site', 'device'], () => go('device'), 'big');
-  label('Logger SIM-07: click to go closer', wpos(rig, 0, 0.82, 0.1), ['site'], () => go('device'));
-  label('Gas range', () => new T.Vector3(-1.0, 2.5, -2.6), ['site']);
-  const lRouter = label('Site Wi-Fi', () => routerPos.clone().add(new T.Vector3(0, 0.2, 0)), ['site']);
-  label('Prep table', () => new T.Vector3(PX, 1.15, PZ - 0.3), ['site']);
-  const lGlobe = label('Black globe: open it', wpos(globe, 0, 0.05, 0), ['device'], () => go('globe'));
-  const lShield = label('Air sensor shield: open it', wpos(shield, 0, 0.13, 0), ['device'], () => go('shield'));
-  const lBox = label('Electronics box: open it', wpos(ebox, 0, 0.09, 0.04), ['device'], () => go('box'));
-  const partLabels = {};
-  for (const id of Object.keys(partCentre)) { const [x, y] = partCentre[id]; partLabels[id] = label(SHORT[id], wpos(ebox, x, y + 0.006, Z0 + 0.012), ['box'], () => selectPart(selected === id ? null : id)); }
-  const lTip = label('Probe tip: Tg --', wpos(globe, -0.004, 0.006, 0.004), ['globe']);
-  label('Matte black steel shell, 50 mm', wpos(globe, -0.022, 0.03, -0.005), ['globe']);
-  label('Probe sheath, sealed with silicone', wpos(globe, 0.05, -0.012, 0), ['globe']);
-  const lSht = label('SHT31: Ta -- · RH --', wpos(shield, 0, 0.012, 0.004), ['shield']);
-  label('Solid cap keeps drips off', wpos(shield, 0, 0.1, 0.04), ['shield']);
-  label('Air flows between plates', wpos(shield, 0.07, -0.03, 0.03), ['shield']);
+  const lWb = tag('WBGT --', wpos(rig, 0.02, 1.4, 0), ['site'], () => go('device'), 'lg');
+  tag('Globe', wpos(globe, 0, 0.06, 0), ['device'], () => go('globe'));
+  tag('Shield', wpos(shield, 0, 0.11, 0), ['device'], () => go('shield'));
+  tag('Electronics box', wpos(ebox, 0, 0.085, 0.04), ['device'], () => go('box'));
+  const SHORT = { esp: 'ESP32', sd: 'microSD', ldo: 'Regulator', sw: 'Switch', tp: 'Charger', div: 'Divider', rtc: 'DS3231 clock', term: 'Sensor cables', cell: '18650 cell' };
+  const partTags = {};
+  let hover = null, partsOn = [];
+  for (const id of Object.keys(partCentre)) { const [x, y] = partCentre[id]; const o = tag(SHORT[id], wpos(ebox, x, y + 0.005, Z0 + 0.014), ['box'], () => selectPart(selected === id ? null : id)); o.show = () => id === hover || id === selected || partsOn.includes(id); partTags[id] = o; }
+  const lTip = tag('Probe tip', wpos(globe, 0, 0.006, 0.004), ['globe']);
+  const lSht = tag('SHT31', wpos(shield, 0, 0.006, 0.004), ['shield']);
 
-  // ---------- camera views
+  // ---------- camera
   const VIEWS = {
-    site: [[4.1, 2.9, 3.4], [0.25, 1.0, -1.5], 1.5, 11],
-    device: [[0.75, 1.2, -0.75], [0.05, 0.88, -1.85], 0.35, 3],
-    box: [[0.13, 0.7, -1.55], [0.05, 0.65, -1.8], 0.1, 0.6],
-    globe: [[-0.12, 1.15, -1.64], [-0.19, 1.1, -1.85], 0.08, 0.6],
-    shield: [[0.55, 1.2, -1.45], [0.35, 1.09, -1.85], 0.15, 0.9]
+    site: [[2.9, 1.8, 1.0], [0.15, 1.2, -2.15], 1.2, 9],
+    device: [[0.8, 1.25, -0.72], [0.05, 0.9, -1.85], 0.35, 3],
+    box: [[0.12, 0.7, -1.57], [0.05, 0.65, -1.8], 0.1, 0.6],
+    globe: [[-0.12, 1.15, -1.66], [-0.19, 1.1, -1.85], 0.08, 0.6],
+    shield: [[0.5, 1.18, -1.5], [0.35, 1.08, -1.85], 0.15, 0.9]
   };
   let tw = null;
   function go(v) {
@@ -921,13 +871,12 @@ function build3d() {
     controls.minDistance = 0.01; controls.maxDistance = 30;
     tw = { from: camera.position.clone(), to: new T.Vector3(...p), tf: controls.target.clone(), tt: new T.Vector3(...t), start: performance.now(), dur: reduce ? 1 : 1100, mn, mx };
   }
-  window.__go = go;
   const ease = x => x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2;
   camera.position.set(...VIEWS.site[0]); controls.target.set(...VIEWS.site[1]); controls.minDistance = VIEWS.site[2]; controls.maxDistance = VIEWS.site[3];
 
   // ---------- picking
-  const ray = new T.Raycaster(), ptr = new T.Vector2();
-  const pickables = []; scene.traverse(o => { if (o.isMesh && o.userData.pick) pickables.push(o); });
+  const ray = new T.Raycaster(), ptr = new T.Vector2(), pickables = [];
+  scene.traverse(o => { if (o.isMesh && o.userData.pick) pickables.push(o); });
   function pickAt(ev) {
     const r = renderer.domElement.getBoundingClientRect();
     ptr.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
@@ -944,121 +893,104 @@ function build3d() {
     if (p === 'box' && view !== 'box') return go('box');
     if (p === 'rig' && view !== 'device') return go('device');
   }
-  let down = null;
+  let down = null, hoverT = 0;
   renderer.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
   renderer.domElement.addEventListener('pointerup', e => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 6) act(pickAt(e)); down = null; });
-  let hoverT = 0;
-  renderer.domElement.addEventListener('pointermove', e => { if (e.buttons || performance.now() - hoverT < 80) return; hoverT = performance.now(); renderer.domElement.style.cursor = pickAt(e) ? 'pointer' : 'grab'; });
+  renderer.domElement.addEventListener('pointermove', e => { if (e.buttons || performance.now() - hoverT < 70) return; hoverT = performance.now(); const p = pickAt(e); renderer.domElement.style.cursor = p ? 'pointer' : 'grab'; hover = p && p.startsWith('part:') ? p.slice(5) : null; });
   document.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', () => go(b.dataset.v)));
+  function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = camera.aspect < 0.9 ? 60 : camera.aspect < 1.3 ? 52 : 45; camera.updateProjectionMatrix(); }
+  new ResizeObserver(resize).observe(stage); resize();
 
-  function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = camera.aspect < 0.9 ? 62 : camera.aspect < 1.3 ? 52 : 45; camera.updateProjectionMatrix(); }
-  const stageObs = new ResizeObserver(resize); stageObs.observe(stage); resize();
-
-  // ---------- per-frame animation
-  let lidA = 0, cut = 0, spread = 0, heatT = 0;
+  // ---------- frame
+  let lidA = 0, cut = 0, spread = 0;
   const tmp = new T.Vector3(), boxW = new T.Vector3(), lerp = (a, b, k) => a + (b - a) * k;
-  return function animate(now, active) {
-    const tS = now / 1000, E = S.env, s = E.stove || 0, on = S.dev.on;
-    const last = S.trace[S.trace.length - 1] || {};
-    // camera tween
-    if (tw) {
-      const k = Math.min(1, (now - tw.start) / tw.dur), e = ease(k);
-      camera.position.lerpVectors(tw.from, tw.to, e); controls.target.lerpVectors(tw.tf, tw.tt, e);
-      if (k >= 1) { controls.minDistance = tw.mn; controls.maxDistance = tw.mx; tw = null; }
-    }
+  function animate(now, active) {
+    const tS = now / 1000, s = S.env.stove || 0, on = S.dev.on, last = lastRow();
+    if (tw) { const k = Math.min(1, (now - tw.start) / tw.dur), e = ease(k); camera.position.lerpVectors(tw.from, tw.to, e); controls.target.lerpVectors(tw.tf, tw.tt, e); if (k >= 1) { controls.minDistance = tw.mn; controls.maxDistance = tw.mx; tw = null; } }
     controls.update();
-    // kitchen life
-    for (const f of flames) { const k = s < 0.04 ? 0.001 : s * (0.75 + 0.35 * Math.sin(tS * 13 + f.userData.ph)); f.scale.set(1, k, 1); f.visible = s >= 0.04; }
-    fireLight.intensity = s * (1.4 + 0.25 * Math.sin(tS * 9));
-    for (const st of steam) {
-      const [px, py, pz, pr] = pots[st.userData.pot]; const ph = (st.userData.ph + tS * (0.12 + 0.2 * s)) % 1;
-      st.position.set(px + Math.sin(ph * 6 + st.userData.ph * 9) * pr * 0.6, py + ph * 0.9, pz + Math.cos(ph * 5 + st.userData.ph * 7) * pr * 0.4);
-      st.material.opacity = s * 0.22 * Math.sin(ph * Math.PI); const sc = 0.12 + ph * 0.35; st.scale.set(sc, sc, 1);
-    }
-    cook.R.rotation.x = -1.05 + 0.12 * Math.sin(tS * 3.2); cook.R.rotation.z = 0.15 * Math.cos(tS * 3.2); cook.L.rotation.x = -0.5;
-    cook.g.position.x = -1.0 + 0.05 * Math.sin(tS * 0.4);
-    prep.R.rotation.x = -0.9 + 0.25 * Math.max(0, Math.sin(tS * 7)); prep.L.rotation.x = -0.7;
-    // device state
-    const rf = !!active && active.bus === 'rf';
-    ledM.color.setHex(!on ? 0x26313a : rf ? 0x3b8fd9 : active ? 0x57e06b : 0x26313a);
+    // kitchen
+    for (const f of flames) { const lit = s >= 0.04, k = lit ? (0.55 + s * 0.6) * (0.85 + 0.2 * Math.sin(tS * 17 + f.userData.ph)) : 0.001; f.visible = lit && (!f.userData.tip || s > 0.6); f.scale.set(1, k, 1); }
+    fire.intensity = s * (0.9 + 0.15 * Math.sin(tS * 11));
+    for (const st of steam) { const [px, py, pz, pr] = pots[st.userData.pot], ph = (st.userData.ph + tS * (0.1 + 0.18 * s)) % 1; st.position.set(px + Math.sin(ph * 6 + st.userData.ph * 9) * pr * 0.5, py + ph * 0.8, pz + Math.cos(ph * 5 + st.userData.ph * 7) * pr * 0.35); st.material.opacity = s * 0.16 * Math.sin(ph * Math.PI); const sc = 0.1 + ph * 0.32; st.scale.set(sc, sc, 1); }
+    cook.g.position.x = -1.0 + 0.04 * Math.sin(tS * 0.35); cook.torso.position.y = 1.2 + Math.sin(tS * 1.6) * 0.004;
+    cook.ra.sh.rotation.set(-0.75 + 0.08 * Math.sin(tS * 3), 0.15 * Math.sin(tS * 3), 0.18); cook.ra.el.rotation.x = -0.9 + 0.12 * Math.cos(tS * 3);
+    cook.la.sh.rotation.x = -0.35; cook.la.el.rotation.x = -0.5;
+    const chop = Math.max(0, Math.sin(tS * 7));
+    prep.ra.sh.rotation.x = -0.55; prep.ra.el.rotation.x = -1.0 + 0.35 * chop; prep.la.sh.rotation.set(-0.5, 0, -0.2); prep.la.el.rotation.x = -1.0;
+    // device lights
+    const rf = !!active && BUS_OF[active.k] === 'rf';
+    ledM.color.setHex(!on || !active ? 0x26313a : rf ? 0x3b8fd9 : 0x57e06b);
     ledGlow.material.color.setHex(rf ? 0x3b8fd9 : 0x57e06b); ledGlow.material.opacity = on && active ? 0.9 : 0;
-    routerLed.material.color.setHex(F.wifi ? ((tS * 4 | 0) % 2 && rf ? 0x2e9b45 : 0x48d16a) : 0xc62828);
-    const dTg = isFinite(last.tg) && isFinite(last.ta) ? Math.max(0, last.tg - last.ta) : 0;
-    gGlow.material.opacity = on ? Math.min(0.85, dTg / 14) * (1 - cut) : 0; gGlow.scale.setScalar(0.06 + dTg * 0.006);
-    // view-driven mechanics
-    const k = 1 - Math.exp(-(reduce ? 60 : 6) * 0.016);
+    routerLed.material.color.setHex(!F.wifi ? 0xc62828 : rf && (tS * 6 | 0) % 2 ? 0x0f5f25 : 0x3ddc6a);
+    const charging = F.pow === 'usb' && S.soc < 0.995;
+    tpRed.color.setHex(charging ? 0xff2a1a : 0x3a0d0d); tpBlue.color.setHex(F.pow === 'usb' && !charging ? 0x3a7bff : 0x0d1a3a);
+    // view mechanics
+    const k = reduce ? 1 : 1 - Math.exp(-6 * 0.016);
     lidA = lerp(lidA, view === 'box' ? 1.75 : 0, k); lidPivot.rotation.x = lidA;
-    cut = lerp(cut, view === 'globe' ? 1 : 0, k); globeFrontM.opacity = 1 - cut; gFront.visible = cut < 0.97; gRim.visible = cut > 0.3; gRim.rotation.x = 0;
+    cut = lerp(cut, view === 'globe' ? 1 : 0, k); gMat.opacity = 1 - cut; gFront.visible = cut < 0.97; rim.visible = cut > 0.3;
     spread = lerp(spread, view === 'shield' ? 1 : 0, k);
-    plates.forEach((p, i) => { p.position.y = 0.066 - i * (0.018 + spread * 0.012); });
-    cap.position.y = 0.088 + spread * 0.006; plateM.opacity = 1 - spread * 0.6; rodsS.forEach(r => { r.scale.y = 1 + spread * 0.55; r.position.y = 0.03 - spread * 0.03; });
-    for (const a of air) { const ph = (a.userData.ph + tS * 0.35) % 1; a.position.set(-0.09 + ph * 0.18, 0.06 - a.userData.lane * (0.018 + spread * 0.012) - 0.009, Math.sin(a.userData.ph * 20) * 0.03); a.material.opacity = spread > 0.5 ? 0.85 * Math.sin(ph * Math.PI) : 0; }
+    const gap = 0.016 + spread * 0.012;
+    plates.forEach((p, i) => { p.position.y = 0.055 - i * gap; });
+    threads.forEach(t => { const top = 0.07, bot = 0.055 - 7 * gap - 0.008; t.scale.y = top - bot; t.position.y = (top + bot) / 2; });
+    plateM.opacity = 1 - spread * 0.55;
+    for (const a of airDots) { const ph = (a.userData.ph + tS * 0.35) % 1; a.position.set(-0.09 + ph * 0.18, 0.055 - (a.userData.lane + 0.5) * gap, Math.sin(a.userData.ph * 20) * 0.03); a.material.opacity = spread > 0.5 ? 0.85 * Math.sin(ph * Math.PI) : 0; }
     // signals
-    const bus = active ? BUS_OF[active.k] : null, partsOn = active ? PARTS_OF[active.k] || [] : [];
-    const pulseK = (tS * 1.6) % 1;
-    for (const w of wires) {
-      const live = on && (w.bus === bus || (w.bus === 'pwr' && !!active));
-      w.pulses.forEach(p => { p.visible = live && view === 'box'; if (p.visible) p.position.copy(w.mesh.userData.curve.getPointAt((pulseK + p.userData.off) % 1)); });
-    }
-    for (const [id, ms] of Object.entries(partMeshes)) { const lit = on && partsOn.includes(id); ms.forEach(m => { if (m.material.emissive) m.material.emissive.setHex(lit ? 0x7a2210 : m.userData.base); m.material.emissiveIntensity = lit ? 0.8 + 0.4 * Math.sin(tS * 12) : 1; }); partLabels[id].b.classList.toggle('on', lit); partLabels[id].b.classList.toggle('sel', selected === id); }
-    antGlow.material.opacity = rf ? 0.6 + 0.4 * Math.sin(tS * 14) : 0;
-    const shtOn = active && active.k === 'sht' && F.sht, globeOn = active && (active.k === 'globe' || active.k === 'conv') && F.globe;
-    shtM.emissive.setHex(shtOn ? 0x2b6fd8 : 0); shtGlow.material.opacity = shtOn ? 0.8 : 0;
-    tipM.color.setHex(globeOn ? 0xffd24a : 0xff5a2a); gTipGlow.material.opacity = globeOn ? 0.9 : view === 'globe' ? 0.5 : 0;
-    gPulses.forEach(p => { p.visible = !!globeOn && view !== 'site'; if (p.visible) p.position.copy(p.userData.curve.getPointAt((pulseK + p.userData.off) % 1)); });
-    sPulses.forEach(p => { p.visible = !!shtOn && view !== 'site'; if (p.visible) p.position.copy(p.userData.curve.getPointAt((pulseK + p.userData.off) % 1)); });
-    // Wi-Fi rings around the box, packets to the router
+    const bus = active ? BUS_OF[active.k] : null; partsOn = on && active ? PARTS_OF[active.k] || [] : [];
+    const pk = (tS * 1.5) % 1;
+    for (const w of wires) { const live = on && view === 'box' && (w.bus === bus || (w.bus === 'pwr' && !!active)); w.pulses.forEach(p => { p.visible = live; if (live) p.position.copy(w.curve.getPointAt((pk + p.userData.off) % 1)); }); }
+    for (const [id, ms] of Object.entries(partMeshes)) { const lit = partsOn.includes(id), sel = selected === id || hover === id; ms.forEach(m => { if (m.material.emissive) { m.material.emissive.setHex(lit ? 0x3a1608 : sel ? 0x1a2a3a : 0); m.material.emissiveIntensity = lit ? 0.7 + 0.3 * Math.sin(tS * 10) : 1; } }); partTags[id].b.classList.toggle('on', lit); }
+    antGlow.material.opacity = rf ? 0.55 + 0.35 * Math.sin(tS * 14) : 0;
+    const shtOn = on && active && active.k === 'sht' && F.sht, globeOn = on && active && (active.k === 'globe' || active.k === 'conv') && F.globe;
+    shtGlow.material.opacity = shtOn ? 0.75 : 0;
+    tipM.color.setHex(globeOn ? 0xffd24a : 0xff6a3a); tipGlow.material.opacity = globeOn ? 0.9 : view === 'globe' ? 0.45 : 0;
+    gPulses.forEach(p => { p.visible = !!globeOn && view !== 'site'; if (p.visible) p.position.copy(p.userData.curve.getPointAt((pk + p.userData.off) % 1)); });
+    sPulses.forEach(p => { p.visible = !!shtOn && view !== 'site'; if (p.visible) p.position.copy(p.userData.curve.getPointAt((pk + p.userData.off) % 1)); });
     ebox.localToWorld(boxW.set(0, 0, 0));
-    rings.forEach(r => { const ph = (tS * 0.8 + r.userData.off) % 1; r.position.copy(boxW); r.lookAt(camera.position); r.scale.setScalar(0.05 + ph * (view === 'site' ? 0.9 : 0.35)); r.material.opacity = rf ? (1 - ph) * 0.7 : 0; });
+    rings.forEach(r => { const ph = (tS * 0.8 + r.userData.off) % 1; r.position.copy(boxW); r.lookAt(camera.position); r.scale.setScalar(0.05 + ph * (view === 'site' ? 0.5 : 0.3)); r.material.opacity = rf ? (1 - ph) * 0.6 : 0; });
     const posting = rf && active.k === 'post', good = posting && /^HTTP 2/.test(active.note);
     packets.forEach(p => {
-      p.visible = posting || (rf && active.k === 'wifi' && /no network/.test(active.note));
+      p.visible = posting || (rf && active.k === 'wifi' && active.note === 'no network');
       if (!p.visible) return;
-      const failing = !posting || !good, maxT = failing ? 0.55 : 1, ph = ((tS * 0.55 + p.userData.off) % 1) * maxT;
+      const fail = !good, maxT = fail ? 0.55 : 1, ph = ((tS * 0.55 + p.userData.off) % 1) * maxT;
       tmp.lerpVectors(boxW, routerPos, ph); tmp.y += Math.sin(ph * Math.PI) * 0.6;
-      p.position.copy(tmp); p.material.color.setHex(failing ? 0xe0241b : 0x16a34a); p.material.opacity = failing ? 1 - ph / maxT : 1;
-      p.scale.setScalar(view === 'site' ? 3.2 : 0.6);
+      p.position.copy(tmp); p.material.color.setHex(fail ? 0xe0241b : 0x16a34a); p.material.opacity = fail ? 1 - ph / maxT : 1;
+      p.scale.setScalar(view === 'site' ? 1.1 : 0.6);
     });
-    // heat map every half second
-    if (now - heatT > 500) { heatT = now; drawHeat(); }
-    heatPlane.visible = S.heat;
     // labels
     const lw = last.off ? NaN : last.w, lv = levelOf(lw);
     lWb.b.textContent = !on ? 'Logger off' : isFinite(lw) ? `WBGT ${lw.toFixed(1)} °C · ${LEVEL_NAME[lv]}` : 'WBGT --';
-    lWb.b.className = 'tag big lv-' + lv;
-    lTip.b.textContent = `Probe tip: Tg ${isFinite(last.tg) ? last.tg.toFixed(1) + ' °C' : 'nan (probe loose)'}`;
-    lSht.b.textContent = isFinite(last.ta) ? `SHT31: Ta ${last.ta.toFixed(1)} °C · RH ${last.rh.toFixed(0)}%` : 'SHT31: no answer';
-    lRouter.b.textContent = F.wifi ? 'Site Wi-Fi' : 'Site Wi-Fi: down';
+    lWb.b.className = 'tag lg lv-' + lv;
+    lTip.b.textContent = isFinite(last.tg) ? `Probe tip · ${last.tg.toFixed(1)} °C` : 'Probe tip · no reading';
+    lSht.b.textContent = isFinite(last.ta) ? `SHT31 · ${last.ta.toFixed(1)} °C · ${last.rh.toFixed(0)}%` : 'SHT31 · no answer';
     renderer.render(scene, camera);
     const W = stage.clientWidth, H = stage.clientHeight;
     for (const L of LAB) {
-      const show = L.views.includes(view) && !tw;
-      if (!show) { L.b.style.display = 'none'; continue; }
+      if (!L.views.includes(view) || tw || !L.show()) { L.b.style.display = 'none'; continue; }
       const v = L.pos().project(camera);
       if (v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05) { L.b.style.display = 'none'; continue; }
       L.b.style.display = '';
-      L.b.style.transform = `translate(${((v.x + 1) / 2 * W).toFixed(1)}px,${((1 - v.y) / 2 * H - 14).toFixed(1)}px) translate(-50%,-100%)`;
+      L.b.style.transform = `translate(${((v.x + 1) / 2 * W).toFixed(1)}px,${((1 - v.y) / 2 * H - 12).toFixed(1)}px) translate(-50%,-100%)`;
     }
-  };
+  }
+  return { animate, go };
 }
 
-// =================================================================== boot and loop
-let animate3d = null;
+// =================================================================== boot
+let scene3d = null;
 function start(data) {
   fresh();
-  if (data && data.F) Object.assign(F, data.F);
-  if (data && data.speed) S.speed = data.speed;
+  if (data && data.F) for (const k of Object.keys(F)) if (k in data.F) F[k] = data.F[k];
+  if (data && [1, 10, 60, 600].includes(data.speed)) S.speed = data.speed;
   if (data && data.playing === false) S.playing = false;
-  if (data && data.heat === false) S.heat = false;
   advanceTo(OPEN);
   syncControls(); setCap(); slowRender(); renderHud(null);
   try {
-    if (!window.THREE || !THREE.OrbitControls) throw new Error('3D library did not load');
-    animate3d = build3d();
+    if (!window.THREE || !THREE.OrbitControls || !THREE.RoomEnvironment || !THREE.RoundedBoxGeometry) throw new Error('the 3D library did not load');
+    scene3d = build3d();
     $('#loading').remove();
-    if (data && data.view && data.view !== 'site') window.__go(data.view);
+    if (data && data.view && data.view !== 'site') scene3d.go(data.view);
   } catch (e) {
-    $('#loading').innerHTML = `The 3D view could not start here (${esc(e.message)}). The simulation still runs below, and the <a href="https://claude.ai/artifact/6SGaS5qKHTRe2VdYU46ux6">engineering view</a> works without 3D.`;
+    $('#loading').textContent = `3D view unavailable here (${e.message}). The logger simulation still runs.`;
   }
   let prev = performance.now(), lastMin = 0, slowT = 0;
   function frame(now) {
@@ -1068,7 +1000,7 @@ function start(data) {
     renderHud(active); renderSteps(active);
     const m = Math.floor(S.t / 60);
     if (m !== lastMin && now - slowT > 250) { lastMin = m; slowT = now; slowRender(); }
-    if (animate3d) animate3d(now, active);
+    if (scene3d) scene3d.animate(now, active);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

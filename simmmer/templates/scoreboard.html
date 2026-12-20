@@ -50,6 +50,18 @@
     </div>
     {% endfor %}
   </div>
+  {% if s.by_lead|length > 1 %}
+  <div class="scroll" style="margin-bottom:12px">
+  <table>
+    <thead><tr><th>Days ahead</th><th>Days scored</th><th>Site forecast error</th><th>Public forecast error</th></tr></thead>
+    <tbody>
+    {% for l in s.by_lead %}
+      <tr><td>{{ l.lead_d }}</td><td>{{ l.days }}</td><td class="site">{{ "%.2f"|format(l.mae_site) }} °C</td><td class="pub">{{ "%.2f"|format(l.mae_public) }} °C</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
   <div class="scroll">
   <table>
     <thead><tr>
@@ -85,6 +97,21 @@
       <li><strong>Phase "hidden"</strong>: the model stopped learning from this logger (the "weeks, not forever" test), but the logger kept measuring so the forecast can still be checked.</li>
       <li><strong>High heat</strong>: WBGT ≥ {{ high }} °C. {{ threshold_source }}</li>
     </ul>
+    <h2>Logger calibration</h2>
+    {% if calibration %}
+    <p>Error of each logger's WBGT against the reference meter during the co-location week. The error is leave-one-logger-out: the wet-bulb constants were fitted without that logger.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Logger</th><th>Bias</th><th>Mean error</th><th>Max error</th><th>Within ±2 °C</th><th>Pass</th><th>Reference</th></tr></thead>
+      <tbody>
+      {% for c in calibration %}
+        <tr><td>{{ c.device_id }}</td><td>{{ "%+.2f"|format(c.bias) }}</td><td>{{ "%.2f"|format(c.mae) }}</td><td>{{ "%.2f"|format(c.max_abs) }}</td>
+            <td>{{ "%.0f%%"|format(100 * c.within_tol) }}</td><td>{{ "yes" if c["pass"] else "no" }}</td><td>{{ c.reference }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% else %}
+    <p>No calibration published yet. Until it is, logger WBGT values are uncalibrated estimates.</p>
+    {% endif %}
   </section>
   <footer>Simmmer · Team SunriseCollector · GSC 2026–27</footer>
 </main>

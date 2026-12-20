@@ -1,4 +1,4 @@
-# Simmmer: server pipeline
+# Simmmer: server
 
 Workplace heat forecasts for indoor workplaces such as kitchens, bakeries and laundries. Team SunriseCollector, GSC 2026–27.
 
@@ -8,18 +8,26 @@ Planning documents are in [`docs/`](docs/README.md): brief, implementation plan,
 
 ## What this repo does today
 
+Everything on the server side is built. The only part not here is the logger firmware and hardware.
+
 | Stage | Module | Status |
 |---|---|---|
-| Logger upload API (token auth, idempotent, rejects bad clocks) | `simmmer/api.py` | ✅ |
-| QC of minute data → hourly WBGT (calibrated k, c, bias) | `simmmer/qc.py`, `simmmer/wbgt.py` | ✅ |
-| ICON fetch from Open-Meteo plus a **pluggable correction** | `simmmer/area.py` | ✅ (`NoCorrection` for now) |
-| Site offset per (day type, hour), P50 and P80, hidden-data phase | `simmmer/site_offset.py`, `simmmer/jobs.py` | ✅ |
-| Work-rest plan (moves heavy work only, never cuts hours) and message | `simmmer/plan.py`, `simmmer/messages/en.yaml` | ✅ English |
-| Next-day scoring vs logger and vs public forecast | `simmmer/score.py` | ✅ |
-| Static public scoreboard | `simmmer/scoreboard.py` | ✅ |
-| LightGBM correction from the PoC | not done | ⏳ needs the PoC repo |
-| Sending (WhatsApp/SMS), reply capture, voice notes, Gujarati/Hindi text | not done | ⏳ |
-| Scheduler and Postgres deployment | not done | ⏳ SQLite works; Postgres driver is optional |
+| Logger upload API (token auth, idempotent, rejects bad clocks, rate limit) | `api.py` | ✅ |
+| QC of minute data → hourly WBGT (calibrated k, c, bias) | `qc.py`, `wbgt.py` | ✅ |
+| ICON fetch, with fallback to the last run (≤ 30 h) and an alert | `area.py`, `jobs.py` | ✅ |
+| LightGBM ICON correction: training, checks, serving | `correction.py` | ✅ code; ⏳ PoC numbers not yet compared |
+| Site offset per (day type, hour), P50 and P80, hidden-data phase | `site_offset.py`, `jobs.py` | ✅ |
+| Work-rest plan (moves heavy work only), holidays and off days | `plan.py`, `jobs.py` | ✅ |
+| Messages in English, Hindi and Gujarati | `messages/*.yaml` | ✅ English; ⚠️ Hindi and Gujarati are **drafts** |
+| Chart image and voice note from pre-recorded clips | `chart.py`, `voice.py` | ✅ code; ⏳ clips not recorded |
+| Review screen: approve, edit, reject, mark forwarded, log replies | `admin.py`, `templates/admin/` | ✅ |
+| Sending: assisted outbox, or WhatsApp Cloud API with buttons and webhook | `messaging.py` | ✅ code; ⏳ templates need Meta approval |
+| Encrypted contacts with consent date and withdrawal | `contacts.py` | ✅ |
+| Next-day scoring, public scoreboard, CSV export | `score.py`, `scoreboard.py` | ✅ |
+| Logger health alerts (silent, battery, gaps, stuck globe) | `health.py`, `alerts.py` | ✅ |
+| Logger calibration against a reference meter (leave-one-out) | `calibration.py` | ✅ |
+| Scheduler, backups, Docker + Caddy + Postgres | `scheduler.py`, `backup.py`, `Dockerfile` | ✅ files; ⏳ not run in Docker yet |
+| Printable worker colour board (A3) | `board.py` | ✅ |
 
 ## Setup (Windows, PowerShell)
 
@@ -27,7 +35,7 @@ The venv is kept outside OneDrive so that sync does not lock files.
 
 ```powershell
 uv venv $HOME\.venvs\simmmer --python 3.12
-$env:VIRTUAL_ENV = "$HOME\.venvs\simmmer"; uv pip install -e ".[dev]"
+$env:VIRTUAL_ENV = "$HOME\.venvs\simmmer"; uv pip install -e ".[dev,model]"
 & $HOME\.venvs\simmmer\Scripts\Activate.ps1
 ```
 
@@ -39,7 +47,18 @@ Copy `.env.example` to `.env` and edit it if needed. The defaults use SQLite (`s
 simmmer demo
 ```
 
-This simulates one kitchen for 35 days. The logger uploads through the real API; the model is cut off from the logger after week 3. Each evening the full pipeline runs. The command prints the last evening message and the score, and writes `out/demo/scoreboard/index.html`. **All numbers come from the simulator and test the software only.**
+This simulates one kitchen for 35 days. The logger uploads through the real API; the model is cut off from the logger after week 3. Each evening the full pipeline runs: forecast, plan, chart, voice note (placeholder beeps), approval, assisted outbox and a reply. It writes the scoreboard, outbox, media, board and CSV export under `out/demo/`. **All numbers come from the simulator and test the software only.**
+
+To look at the review screen on the demo data:
+
+```powershell
+$env:SIMMMER_DATABASE_URL = "sqlite:///out/demo/demo.db"
+$env:SIMMMER_ADMIN_TOKEN = python -c "import secrets; print(secrets.token_urlsafe(32))"
+$env:SIMMMER_ADMIN_TOKEN   # copy it, you log in with it
+simmmer serve
+```
+
+Then open http://127.0.0.1:8000/admin.
 
 ## Run the tests
 
@@ -49,21 +68,61 @@ python -m pytest
 
 ## Real deployment flow
 
+One-off setup per site:
+
 ```powershell
 simmmer init-db
-simmmer add-site --site-id K-03 --alias "Kitchen K-03" --city Ahmedabad --type kitchen --lat 23.02 --lon 72.57 --shift 09:00-18:00 --off-days 6
+simmmer contact-key                      # put the printed key in .env and keep a copy elsewhere
+simmmer add-site --site-id K-03 --alias "Kitchen K-03" --city Ahmedabad --type kitchen --lat 23.02 --lon 72.57 --shift 09:00-18:00 --off-days 6 --lang gu
+simmmer add-contact --site-id K-03 --phone 98XXXXXXXX --consent-date 2027-02-20
 simmmer add-device --device-id SIM-03
 simmmer deploy --device-id SIM-03 --site-id K-03 --start 2027-02-22T10:00+05:30 --hide-after 2027-03-15T00:00+05:30
-simmmer serve --host 0.0.0.0 --port 8000
-simmmer daily
-simmmer score
+simmmer add-closure --site-id K-03 2027-03-14 --reason Holi
 ```
 
 - `add-device` prints the logger's token once; it goes in `firmware/include/config.h`, which is git-ignored.
-- `daily` runs at about 16:30 IST. It fetches ICON, forecasts every active site and drafts tomorrow's plans as `pending_review`.
-- `score` runs after midnight. It scores yesterday and rebuilds the scoreboard.
+- Phone numbers are stored encrypted. `remove-contact` wipes a number when consent is withdrawn.
 
-**A person approves every plan before it is sent.**
+Running:
+
+```powershell
+simmmer serve        # API, WhatsApp webhook, review screen at /admin
+simmmer worker       # scheduler: all the jobs below, in local time
+```
+
+| Time (IST) | Job | What it does |
+|---|---|---|
+| :05 every hour | `hourly_qc` | minute data → hourly WBGT |
+| 16:30 | `daily` | ICON → forecast → draft plans, chart and voice note (`pending_review`) |
+| 16:30–18:00 | people | review and approve at `/admin` |
+| 18:00 | `send` | sends **approved** plans only; alerts on plans not approved |
+| every 30 min | `post_shift` | "did you follow the plan?" 30 min after shift end |
+| 01:00 | `score` | scores yesterday and rebuilds the scoreboard |
+| 02:30 | `backup` | database backup, 14 days kept |
+| every 30 min | `health` | logger alerts |
+
+Run one job by hand with `simmmer run-job <name>`.
+
+**A person approves every plan before it is sent.** With `SIMMMER_CHANNEL=assisted` (the default) the team copies the message from the review screen or `out/outbox/` and forwards it, then clicks *Mark forwarded*. With `whatsapp_cloud` the server sends it with OK / Not possible buttons and records replies from the webhook. Sending automatically is refused for draft translations and placeholder voice clips.
+
+### Before the pilot
+
+- **Voice clips:** `simmmer voice sheet --lang gu --out recording_gu.md` lists every clip to record (WAV, mono, 16 kHz). Put them in `voice/gu/`, then run `simmmer voice check --lang gu`. Clips are personal data and are git-ignored.
+- **Translations:** a native speaker checks `messages/hi.yaml` and `gu.yaml`, then sets `reviewed: true`.
+- **Correction model:** `simmmer train-correction --lat 23.02 --lon 72.57 --start 2024-03-01 --end 2026-10-31 --obs station.csv`, then set `SIMMMER_CORRECTOR=lightgbm`. Without station data it trains on ERA5, which is weaker.
+- **Calibration:** after co-location, `simmmer calibrate --ref kestrel.csv --devices SIM-01,SIM-02,SIM-03 --reference-name "Kestrel 5400"`.
+- **Board:** `simmmer board --lang gu hi en` writes the A3 masters; print them to PDF from a browser.
+- **WhatsApp:** create the `heat_plan` and `heat_plan_followup` utility templates in Meta Business Manager (image header, body parameters, two quick-reply buttons). Point the webhook at `https://<API_DOMAIN>/v1/whatsapp/webhook`.
+
+### Server (Docker)
+
+```powershell
+copy .env.example .env      # fill in POSTGRES_PASSWORD, domains, tokens, keys
+docker compose up -d --build
+docker compose exec api simmmer init-db
+```
+
+Caddy gets TLS certificates for `API_DOMAIN` (loggers, webhook, `/admin`) and `SCOREBOARD_DOMAIN` (static scoreboard only).
 
 ## Design rules the code enforces
 

@@ -13,6 +13,9 @@ dependencies = [
     "requests>=2.31",
     "pyyaml>=6.0",
     "jinja2>=3.1",
+    "python-multipart>=0.0.9",   # HTML forms in the review screen
+    "matplotlib>=3.8",           # forecast bar-chart image
+    "cryptography>=42",          # contact phone numbers encrypted at rest
 ]
 
 [project.optional-dependencies]
@@ -31,7 +34,7 @@ build-backend = "setuptools.build_meta"
 include = ["simmmer*"]
 
 [tool.setuptools.package-data]
-simmmer = ["thresholds.yaml", "templates/*.html", "messages/*.yaml"]
+simmmer = ["thresholds.yaml", "templates/*.html", "templates/admin/*.html", "messages/*.yaml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

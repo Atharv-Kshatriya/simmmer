@@ -1,0 +1,11 @@
+.git
+.env
+out/
+simmmer-docs/
+docs/
+tests/
+*.db
+*.egg-info
+__pycache__/
+voice/
+models/

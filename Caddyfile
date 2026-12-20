@@ -1,0 +1,30 @@
+{
+	storage file_system /data/caddy
+}
+
+# Loggers, WhatsApp webhook and the team review screen.
+{$API_DOMAIN} {
+	encode gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		-Server
+	}
+	# Optional: restrict the review screen to the team's addresses.
+	# @admin_outside { path /admin* ; not remote_ip 203.0.113.0/24 }
+	# respond @admin_outside 404
+	reverse_proxy api:8000
+}
+
+# Public scoreboard: static files only, no admin surface.
+{$SCOREBOARD_DOMAIN} {
+	encode gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Content-Security-Policy "default-src 'self'; style-src 'unsafe-inline'"
+		-Server
+	}
+	root * /data/app/scoreboard
+	file_server
+}

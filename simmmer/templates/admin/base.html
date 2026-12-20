@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{% block title %}Simmmer review{% endblock %}</title>
+<style>
+  :root { --ink:#1d1d1f; --muted:#6b6b70; --line:#e3e3e6; --bg:#f7f7f5; --ok:#2e7d32; --warn:#b45309; --bad:#b91c1c; --accent:#c2410c; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, -apple-system, "Segoe UI", "Nirmala UI", sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:#fff; border-bottom:1px solid var(--line); }
+  header .in { max-width:1100px; margin:0 auto; padding:10px 20px; display:flex; align-items:center; gap:16px; }
+  header a.brand { font-weight:700; color:var(--accent); text-decoration:none; }
+  header .sp { flex:1; }
+  main { max-width:1100px; margin:0 auto; padding:20px 20px 60px; }
+  h1 { font-size:22px; margin:6px 0 14px; }
+  h2 { font-size:17px; margin:28px 0 8px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin:10px 0; }
+  table { width:100%; border-collapse:collapse; background:#fff; border:1px solid var(--line); border-radius:10px; overflow:hidden; font-variant-numeric:tabular-nums; }
+  th, td { padding:7px 10px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+  th { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); background:#f1f1ef; }
+  .badge { display:inline-block; padding:1px 8px; border-radius:999px; font-size:12px; font-weight:600; border:1px solid currentColor; }
+  .lv-normal { color:var(--ok); } .lv-caution { color:var(--warn); } .lv-high { color:var(--bad); }
+  .st-pending_review { color:var(--warn); } .st-approved { color:#1d4ed8; } .st-sent { color:var(--ok); } .st-rejected { color:var(--muted); }
+  .warn { background:#fff7ed; border:1px solid #fed7aa; padding:10px 14px; border-radius:8px; margin:10px 0; }
+  .err { background:#fef2f2; border:1px solid #fecaca; padding:10px 14px; border-radius:8px; margin:10px 0; }
+  .msg { background:#ecfdf5; border:1px solid #a7f3d0; padding:8px 14px; border-radius:8px; margin:10px 0; }
+  .muted { color:var(--muted); }
+  button, .btn { font:inherit; padding:6px 12px; border-radius:8px; border:1px solid #c9c9cf; background:#fff; cursor:pointer; text-decoration:none; color:inherit; display:inline-block; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button.danger { color:var(--bad); }
+  input[type=text], textarea, select { font:inherit; padding:6px 8px; border:1px solid #c9c9cf; border-radius:8px; }
+  textarea { width:100%; min-height:240px; }
+  form.inline { display:inline-flex; gap:6px; align-items:center; margin:2px 0; }
+  .grid { display:grid; grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); gap:16px; }
+  @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+  img.chart { max-width:100%; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  pre.text { white-space:pre-wrap; background:#fff; border:1px solid var(--line); border-radius:8px; padding:12px; margin:0; }
+</style>
+</head>
+<body>
+<header><div class="in">
+  <a class="brand" href="/admin/">Simmmer review</a>
+  <span class="muted">channel: {{ channel }}</span>
+  <span class="sp"></span>
+  {% if csrf %}<form class="inline" method="post" action="/admin/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Log out</button></form>{% endif %}
+</div></header>
+<main>{% block body %}{% endblock %}</main>
+</body>
+</html>

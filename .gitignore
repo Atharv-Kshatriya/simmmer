@@ -9,3 +9,7 @@ __pycache__/
 out/
 firmware/include/config.h
 *.pem
+
+# Recorded voice clips (personal data) and trained models stay out of git
+voice/
+models/

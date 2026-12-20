@@ -1,6 +1,9 @@
-"""Ingest API: loggers POST batches of CSV rows exactly as written to their SD card.
+"""HTTP API.
 
-Row format (firmware v1):  device_id,seq,ts_utc,ta_c,rh_pct,tg_c,vbat_v,fw
+* ``POST /v1/readings``: loggers POST batches of CSV rows exactly as written to their SD card.
+  Row format (firmware v1):  device_id,seq,ts_utc,ta_c,rh_pct,tg_c,vbat_v,fw
+* ``GET|POST /v1/whatsapp/webhook``: WhatsApp Cloud API replies and delivery statuses.
+* ``/admin``: the team's review screen (see ``admin.py``).
 """
 from __future__ import annotations
 
@@ -9,9 +12,13 @@ import datetime as dt
 import hashlib
 import hmac
 import io
+import json
+import time
+from collections import defaultdict, deque
 
 import sqlalchemy as sa
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.engine import Engine
 from typing import Callable
@@ -65,15 +72,26 @@ def _utcnow() -> dt.datetime:
 
 
 def create_app(engine: Engine | None = None,
-               clock: Callable[[], dt.datetime] = _utcnow) -> FastAPI:
-    """``clock`` is injectable so tests and the offline demo can run at simulated time."""
-    settings = get_settings()
+               clock: Callable[[], dt.datetime] = _utcnow, settings=None) -> FastAPI:
+    """``clock`` and ``settings`` are injectable so tests and the offline demo can run at
+    simulated time with their own configuration."""
+    settings = settings or get_settings()
     if engine is None:
         engine = db.make_engine(settings.database_url)
         db.init_db(engine)
 
-    app = FastAPI(title="Simmmer ingest", version="0.1.0")
+    app = FastAPI(title="Simmmer", version="0.2.0", docs_url=None, redoc_url=None)
     app.state.engine = engine
+    recent: dict[str, deque] = defaultdict(deque)
+
+    def rate_ok(device_id: str) -> bool:
+        q, t = recent[device_id], time.monotonic()
+        while q and q[0] < t - 60:
+            q.popleft()
+        if len(q) >= settings.ingest_max_per_minute:
+            return False
+        q.append(t)
+        return True
 
     def get_engine() -> Engine:
         return app.state.engine
@@ -87,6 +105,8 @@ def create_app(engine: Engine | None = None,
                engine: Engine = Depends(get_engine)):
         if not authorization or not authorization.startswith("Bearer "):
             raise HTTPException(status_code=401, detail="missing bearer token")
+        if not rate_ok(batch.device_id):
+            raise HTTPException(status_code=429, detail="too many uploads; retry later")
         with engine.begin() as conn:
             stored = conn.execute(
                 sa.select(db.device.c.token_hash).where(db.device.c.device_id == batch.device_id)
@@ -119,4 +139,31 @@ def create_app(engine: Engine | None = None,
         return {"device_id": device_id, "last_seen": row.ts_utc.isoformat() + "Z",
                 "vbat": row.vbat, "fw": row.fw}
 
+    # ------------------------------------------------------------------ WhatsApp webhook
+    @app.get("/v1/whatsapp/webhook", response_class=PlainTextResponse)
+    def wa_verify(request: Request):
+        q = request.query_params
+        if (settings.whatsapp_verify_token and q.get("hub.mode") == "subscribe"
+                and hmac.compare_digest(q.get("hub.verify_token", ""), settings.whatsapp_verify_token)):
+            return q.get("hub.challenge", "")
+        raise HTTPException(status_code=403)
+
+    @app.post("/v1/whatsapp/webhook")
+    async def wa_receive(request: Request):
+        from .messaging import handle_webhook, verify_signature
+        body = await request.body()
+        if not verify_signature(settings.whatsapp_app_secret, body,
+                                request.headers.get("x-hub-signature-256")):
+            raise HTTPException(status_code=403, detail="bad signature")
+        try:
+            payload = json.loads(body)
+        except ValueError:
+            raise HTTPException(status_code=400)
+        with app.state.engine.begin() as conn:
+            stats = handle_webhook(conn, settings, payload, clock())
+        return stats
+
+    # ------------------------------------------------------------------ review screen
+    from .admin import make_router
+    app.include_router(make_router(engine, settings, clock))
     return app

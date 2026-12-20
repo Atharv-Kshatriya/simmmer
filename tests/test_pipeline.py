@@ -49,9 +49,12 @@ def test_pilot_end_to_end(engine, tmp_path):
     with engine.connect() as conn:
         n_plans = conn.execute(sa.select(sa.func.count()).select_from(db.plan)).scalar()
         statuses = set(conn.execute(sa.select(db.plan.c.status)).scalars())
+        plan_days = set(conn.execute(sa.select(db.plan.c.for_date)).scalars())
         s = summary(conn, "K-01", lead=1)
         path = scoreboard.render(conn, tmp_path / "sb", synthetic=True)
-    assert n_plans == 12 and statuses == {"pending_review"}   # humans approve before sending
+    # 12 evenings → plans for 12 Jan … 23 Jan, except Sunday 17 Jan (the site's off day)
+    assert n_plans == 11 and statuses == {"pending_review"}   # humans approve before sending
+    assert all(d.weekday() != 6 for d in plan_days)
     assert set(s["logger_hidden"]) == {False, True}             # both phases scored
     seen = s[~s["logger_hidden"]].iloc[0]
     assert seen["mae_site"] < seen["mae_public"]                # synthetic: offset beats public

@@ -5,8 +5,11 @@ Conventions
 * Every timestamp column holds a **naive UTC** datetime. Convert at the edges with
   :func:`to_utc_naive` / :func:`utc_index`.
 * Works on SQLite (development, tests) and PostgreSQL (production).
-* The only personal data (shift-setter phone numbers) will live in a separate, encrypted
-  ``contact`` table added with the messaging slice. Nothing here identifies a person.
+* The only personal data is the shift-setter's phone number, in ``contact``: encrypted with a
+  key held outside the database (``SIMMMER_CONTACT_KEY``), plus a keyed hash for lookups.
+  Nothing else here identifies a person.
+* There are no migrations yet: ``init_db`` creates missing tables only. Add Alembic before the
+  first schema change on a database holding real pilot data.
 """
 from __future__ import annotations
 
@@ -115,9 +118,19 @@ plan = sa.Table(
     sa.Column("level_max", sa.String),
     sa.Column("hot_window", sa.String),
     sa.Column("lines", sa.JSON),
+    # {"window": [iso, iso] | null, "hottest": float, "hottest_ts": iso, "hourly": [[iso, level, p80]]}
+    sa.Column("detail", sa.JSON),
+    sa.Column("language", sa.String),
     sa.Column("message_text", sa.Text),
-    sa.Column("status", sa.String, nullable=False, default="pending_review"),  # → approved → sent
+    sa.Column("chart_path", sa.String),
+    sa.Column("voice_path", sa.String),
+    sa.Column("voice_error", sa.Text),
+    # pending_review → approved → sent   (or → rejected)
+    sa.Column("status", sa.String, nullable=False, default="pending_review"),
+    sa.Column("edited", sa.Boolean, nullable=False, default=False),   # reviewer changed the text
     sa.Column("approved_by", sa.String),
+    sa.Column("approved_ts", sa.DateTime),
+    sa.Column("review_note", sa.Text),
     sa.Column("sent_ts", sa.DateTime),
     sa.UniqueConstraint("site_id", "for_date"),
 )
@@ -129,7 +142,57 @@ reply = sa.Table(
     sa.Column("phase", sa.String, nullable=False),   # pre | post
     sa.Column("value", sa.String, nullable=False),   # ok | not_possible
     sa.Column("reason", sa.Text),
+    sa.Column("source", sa.String, nullable=False, default="manual"),   # manual | whatsapp
     sa.Column("ts", sa.DateTime),
+)
+
+contact = sa.Table(
+    "contact", metadata,
+    sa.Column("id", sa.Integer, primary_key=True, autoincrement=True),
+    sa.Column("site_id", sa.String, sa.ForeignKey("site.site_id"), nullable=False),
+    sa.Column("role", sa.String, nullable=False, default="shift_setter"),
+    sa.Column("phone_enc", sa.Text, nullable=False),      # Fernet ciphertext of E.164 number
+    sa.Column("phone_hash", sa.String, nullable=False, unique=True),   # HMAC for webhook lookup
+    sa.Column("language", sa.String),                     # overrides site.language if set
+    sa.Column("consent_ts", sa.DateTime, nullable=False), # data-use agreement signed
+    sa.Column("active", sa.Boolean, nullable=False, default=True),
+    sa.Column("last_inbound_ts", sa.DateTime),            # opens WhatsApp's 24 h service window
+)
+
+outbound_message = sa.Table(
+    "outbound_message", metadata,
+    sa.Column("id", sa.Integer, primary_key=True, autoincrement=True),
+    sa.Column("plan_id", sa.Integer, sa.ForeignKey("plan.id"), nullable=False),
+    sa.Column("contact_id", sa.Integer, sa.ForeignKey("contact.id")),
+    sa.Column("kind", sa.String, nullable=False),         # plan | voice | post_shift
+    sa.Column("channel", sa.String, nullable=False),      # assisted | whatsapp_cloud
+    sa.Column("status", sa.String, nullable=False),       # ready | sent | failed | delivered | read
+    sa.Column("provider_id", sa.String),
+    sa.Column("error", sa.Text),
+    sa.Column("created_ts", sa.DateTime, nullable=False),
+    sa.Column("sent_ts", sa.DateTime),
+)
+
+alert = sa.Table(
+    "alert", metadata,
+    sa.Column("id", sa.Integer, primary_key=True, autoincrement=True),
+    sa.Column("key", sa.String, nullable=False),          # dedupe key, e.g. "silent:SIM-03"
+    sa.Column("kind", sa.String, nullable=False),         # silent | battery | sparse | stuck_globe | fetch | send
+    sa.Column("severity", sa.String, nullable=False, default="warn"),
+    sa.Column("site_id", sa.String),
+    sa.Column("device_id", sa.String),
+    sa.Column("message", sa.Text, nullable=False),
+    sa.Column("ts", sa.DateTime, nullable=False),
+    sa.Column("ack_ts", sa.DateTime),
+    sa.Column("ack_by", sa.String),
+)
+
+closure = sa.Table(
+    "closure", metadata,
+    # Holidays and other closed days: no plan is made, and the day is left out of learning.
+    sa.Column("site_id", sa.String, sa.ForeignKey("site.site_id"), primary_key=True),
+    sa.Column("day", sa.Date, primary_key=True),
+    sa.Column("reason", sa.String),
 )
 
 score = sa.Table(

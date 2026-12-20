@@ -1,0 +1,57 @@
+# Single small VM: Caddy (TLS) → API; worker runs the schedule; Postgres holds the data.
+# Usage:  cp .env.example .env   (fill in secrets)   then   docker compose up -d --build
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: simmmer
+      POSTGRES_USER: simmmer
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U simmmer -d simmmer"]
+      interval: 10s
+      retries: 5
+
+  api:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      SIMMMER_DATABASE_URL: postgresql+psycopg://simmmer:${POSTGRES_PASSWORD}@db/simmmer
+    volumes:
+      - appdata:/data
+    depends_on:
+      db: {condition: service_healthy}
+
+  worker:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    command: ["simmmer", "worker"]
+    environment:
+      SIMMMER_DATABASE_URL: postgresql+psycopg://simmmer:${POSTGRES_PASSWORD}@db/simmmer
+    volumes:
+      - appdata:/data
+    depends_on:
+      db: {condition: service_healthy}
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?set API_DOMAIN in .env}
+      SCOREBOARD_DOMAIN: ${SCOREBOARD_DOMAIN:?set SCOREBOARD_DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - appdata:/data/app:ro
+      - caddydata:/data/caddy
+    depends_on: [api]
+
+volumes:
+  pgdata:
+  appdata:
+  caddydata:

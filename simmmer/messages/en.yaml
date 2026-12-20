@@ -1,5 +1,6 @@
 # Message text for the shift-setter. One file per language (gu.yaml, hi.yaml, bho.yaml, ...).
 # Plan lines are codes; each language renders them here. Keep wording short and reviewed.
+reviewed: true          # a translation ships as reviewed: false until a native speaker signs it off
 title: "Heat plan for tomorrow ({weekday})"
 site: "{alias}"
 level:
@@ -13,5 +14,36 @@ lines:
   water: "Keep cool drinking water within reach"
 hottest: "Hottest: about {hottest} °C WBGT around {hottest_time}"
 ask: "Can you follow this plan? Reply 1 = OK, will do · 2 = Not possible"
+post_shift: "{alias}: could today's heat plan be followed? Reply 1 = Yes · 2 = No"
 footer: "Forecast for this workplace by Simmmer. Levels are screening values; source on the scoreboard."
+buttons: {ok: "OK, will do", no: "Not possible", yes: "Yes", not_followed: "No"}
 weekdays: [Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday]
+
+# Voice note for workers: pre-recorded clips stitched in this order (see simmmer/voice.py).
+# Time clips are named t_HHMM (t_1130 = 11:30) and are read in the local style.
+voice:
+  clips:
+    intro: "Heat plan for today."
+    level_normal: "Normal heat all shift."
+    level_caution: "Caution heat"
+    level_high: "High heat"
+    from: "from"
+    to: "to"
+    heavy_before: "Do heavy work before"
+    rest_high: "In this time, take ten minutes of rest every hour."
+    rest_caution: "In this time, take short rest breaks in the shade."
+    water: "Keep cool drinking water within reach."
+  window: ["from", "{start}", "to", "{end}"]
+  heavy_before: ["heavy_before", "{start}"]
+
+# Printable A3 board (laminated; the shift-setter writes the hours each morning)
+board:
+  title: "Heat today"
+  normal: "Normal"
+  caution: "Caution"
+  high: "High heat"
+  hours: "Hours"
+  heavy_before: "Heavy work before"
+  rest_high: "10 minutes of rest every hour"
+  rest_caution: "Short rest breaks in the shade"
+  water: "Drink cool water often"

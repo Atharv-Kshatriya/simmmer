@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Plans for {{ day.strftime("%A %d %b %Y") }}</h1>
+<p>
+  <a class="btn" href="/admin/?date={{ prev.isoformat() }}">← {{ prev.strftime("%d %b") }}</a>
+  <a class="btn" href="/admin/?date={{ next.isoformat() }}">{{ next.strftime("%d %b") }} →</a>
+</p>
+
+{% if missing %}
+<div class="err"><strong>No plan</strong> for active working sites: {{ missing|join(", ") }}. Check alerts (forecast fetch) and run <code>simmmer daily</code>.</div>
+{% endif %}
+
+<table>
+  <thead><tr><th>Site</th><th>Level</th><th>Status</th><th>Language</th><th>Voice</th><th>Evening reply</th><th>After shift</th><th></th></tr></thead>
+  <tbody>
+  {% for p in plans %}
+    <tr>
+      <td>{{ p.alias }}</td>
+      <td><span class="badge lv-{{ p.level_max }}">{{ p.level_max }}</span></td>
+      <td><span class="badge st-{{ p.status }}">{{ p.status.replace("_", " ") }}</span>{% if p.approved_by %} <span class="muted">by {{ p.approved_by }}</span>{% endif %}</td>
+      <td>{{ p.language or "en" }}{% if p.draft %} <span class="badge lv-caution">draft text</span>{% endif %}</td>
+      <td>{{ "yes" if p.voice_path else "—" }}</td>
+      <td>{{ p.replies.get("pre", "—")|replace("_", " ") }}</td>
+      <td>{{ p.replies.get("post", "—")|replace("_", " ") }}</td>
+      <td><a class="btn" href="/admin/plans/{{ p.id }}">Open</a></td>
+    </tr>
+  {% else %}
+    <tr><td colspan="8" class="muted">No plans for this day.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2>Open alerts</h2>
+{% if alerts %}
+<table>
+  <thead><tr><th>When (UTC)</th><th>Kind</th><th>Message</th><th></th></tr></thead>
+  <tbody>
+  {% for a in alerts %}
+    <tr>
+      <td>{{ a.ts.strftime("%d %b %H:%M") }}</td>
+      <td><span class="badge {{ 'lv-high' if a.severity == 'error' else 'lv-caution' }}">{{ a.kind }}</span></td>
+      <td>{{ a.message }}</td>
+      <td><form class="inline" method="post" action="/admin/alerts/{{ a.id }}/ack">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="text" name="who" placeholder="initials" size="5">
+        <button>Done</button></form></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="muted">None.</p>{% endif %}
+
+<h2>Loggers</h2>
+<table>
+  <thead><tr><th>Device</th><th>Site</th><th>Last seen (UTC)</th><th>Silent</th><th>Battery</th><th>Sparse hours (24 h)</th><th>Firmware</th></tr></thead>
+  <tbody>
+  {% for d in devices %}
+    <tr>
+      <td>{{ d.device_id }}</td><td>{{ d.alias }}</td>
+      <td>{{ d.last_seen.strftime("%d %b %H:%M") if d.last_seen else "never" }}</td>
+      <td class="{{ 'lv-high' if d.silent_h is none or d.silent_h > 3 else '' }}">{{ "%.1f h"|format(d.silent_h) if d.silent_h is not none else "—" }}</td>
+      <td class="{{ 'lv-high' if d.vbat and d.vbat < 3.5 else '' }}">{{ "%.2f V"|format(d.vbat) if d.vbat else "—" }}</td>
+      <td>{{ d.sparse_24h }}</td><td>{{ d.fw or "—" }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="7" class="muted">No active deployments.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2>Last {{ stats.days }} days</h2>
+<div class="card">
+  Plans sent: <strong>{{ stats.sent }}</strong> ·
+  Evening reply OK: <strong>{{ stats.get("pre_ok", 0) }}</strong>, not possible: <strong>{{ stats.get("pre_not_possible", 0) }}</strong> ·
+  Plan followed: <strong>{{ stats.get("post_ok", 0) }}</strong>, not followed: <strong>{{ stats.get("post_not_possible", 0) }}</strong>
+</div>
+{% endblock %}

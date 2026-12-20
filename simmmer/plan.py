@@ -89,25 +89,62 @@ def make_plan(fc_local: pd.DataFrame, shift_start: str, shift_end: str, th: dict
     }
 
 
-def fmt_time(ts: pd.Timestamp) -> str:
-    """11:30 AM / 2 PM style."""
+def fmt_time(ts: pd.Timestamp, lang: str = "en") -> str:
+    """Local clock time in the language's style: "11:30 AM" (en), "सुबह 11:30 बजे" (hi)."""
+    tf = load_messages(lang).get("time")
+    if not tf:
+        hour12 = ts.hour % 12 or 12
+        suffix = "AM" if ts.hour < 12 else "PM"
+        return f"{hour12}:{ts.minute:02d} {suffix}" if ts.minute else f"{hour12} {suffix}"
+    period = ""
+    for start_hour, word in tf["periods"]:          # sorted by start hour
+        if ts.hour >= start_hour:
+            period = word
+    if ts.hour < tf["periods"][0][0]:
+        period = tf["periods"][-1][1]               # small hours belong to "night"
     hour12 = ts.hour % 12 or 12
-    suffix = "AM" if ts.hour < 12 else "PM"
-    return f"{hour12}:{ts.minute:02d} {suffix}" if ts.minute else f"{hour12} {suffix}"
+    hm = f"{hour12}:{ts.minute:02d}" if ts.minute else f"{hour12}"
+    return tf["format"].format(period=period, hm=hm).strip()
+
+
+def message_parts(plan: dict, alias: str, for_date: pd.Timestamp, lang: str = "en") -> dict:
+    """Rendered pieces of the evening message. Used for plain text (assisted sending) and for
+    template parameters (WhatsApp Cloud API, which forbids newlines inside parameters)."""
+    m = load_messages(lang)
+    ctx = {"alias": alias, "weekday": m["weekdays"][for_date.day_of_week]}
+    if plan.get("window"):
+        ctx["start"], ctx["end"] = fmt_time(plan["window"][0], lang), fmt_time(plan["window"][1], lang)
+    hottest = None
+    if plan.get("hottest_ts") is not None:
+        hottest = m["hottest"].format(hottest=f"{plan['hottest']:.0f}",
+                                      hottest_time=fmt_time(plan["hottest_ts"], lang))
+    return {
+        "title": m["title"].format(**ctx),
+        "site": m["site"].format(**ctx),
+        "level": m["level"][plan["level_max"]].format(**ctx),
+        "hottest": hottest,
+        "lines": [m["lines"][code].format(**ctx) for code in plan["lines"]],
+        "ask": m["ask"],
+        "footer": m["footer"],
+    }
 
 
 def render_message(plan: dict, alias: str, for_date: pd.Timestamp, lang: str = "en") -> str:
-    m = load_messages(lang)
-    ctx = {"alias": alias, "weekday": m["weekdays"][for_date.day_of_week]}
-    if plan["window"]:
-        ctx["start"], ctx["end"] = fmt_time(plan["window"][0]), fmt_time(plan["window"][1])
-    out = [m["title"].format(**ctx), m["site"].format(**ctx), "",
-           m["level"][plan["level_max"]].format(**ctx)]
-    if plan.get("hourly"):
-        out.append(m["hottest"].format(hottest=f"{plan['hottest']:.0f}",
-                                       hottest_time=fmt_time(plan["hottest_ts"])))
+    p = message_parts(plan, alias, for_date, lang)
+    out = [p["title"], p["site"], "", p["level"]]
+    if p["hottest"]:
+        out.append(p["hottest"])
     out.append("")
-    for code in plan["lines"]:
-        out.append("• " + m["lines"][code].format(**ctx))
-    out += ["", m["ask"], "", m["footer"]]
+    out += ["• " + line for line in p["lines"]]
+    out += ["", p["ask"], "", p["footer"]]
     return "\n".join(out)
+
+
+def render_post_shift(alias: str, lang: str = "en") -> str:
+    m = load_messages(lang)
+    return m["post_shift"].format(alias=alias)
+
+
+def language_reviewed(lang: str) -> bool:
+    """Translations ship as drafts (reviewed: false) until a native speaker signs them off."""
+    return bool(load_messages(lang).get("reviewed", False))

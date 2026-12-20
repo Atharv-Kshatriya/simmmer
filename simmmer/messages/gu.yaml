@@ -1,0 +1,47 @@
+# ગુજરાતી. DRAFT translation written with software help. A native speaker the workers trust must
+# review every line (and the voice clips) before this goes to a site. Then set reviewed: true.
+reviewed: false
+title: "આવતીકાલની ગરમી યોજના ({weekday})"
+site: "{alias}"
+level:
+  normal: "આખી શિફ્ટ સામાન્ય ગરમી"
+  caution: "સાવધાની, {start} – {end}"
+  high: "ખૂબ વધારે ગરમી, {start} – {end}"
+lines:
+  heavy_before: "ભારે કામ {start} પહેલાં કરો"
+  rest_high: "{start} – {end}: દર કલાકે 10 મિનિટ આરામ"
+  rest_caution: "{start} – {end}: છાંયડામાં થોડો થોડો આરામ"
+  water: "ઠંડું પીવાનું પાણી નજીક રાખો"
+hottest: "સૌથી ગરમ: આશરે {hottest} °C WBGT, {hottest_time} આસપાસ"
+ask: "શું તમે આ યોજના પાળી શકશો? જવાબ આપો 1 = બરાબર, કરીશું · 2 = શક્ય નથી"
+post_shift: "{alias}: શું આજે ગરમી યોજના પાળી શકાઈ? જવાબ આપો 1 = હા · 2 = ના"
+footer: "આ કાર્યસ્થળની આગાહી Simmmer દ્વારા. સ્તર તપાસ માટેના છે; સ્રોત સ્કોરબોર્ડ પર."
+buttons: {ok: "બરાબર, કરીશું", no: "શક્ય નથી", yes: "હા", not_followed: "ના"}
+weekdays: [સોમવાર, મંગળવાર, બુધવાર, ગુરુવાર, શુક્રવાર, શનિવાર, રવિવાર]
+time:
+  periods: [[5, "સવારે"], [12, "બપોરે"], [16, "સાંજે"], [20, "રાત્રે"]]
+  format: "{period} {hm} વાગ્યે"
+voice:
+  clips:
+    intro: "આજની ગરમી યોજના."
+    level_normal: "આખી શિફ્ટ સામાન્ય ગરમી."
+    level_caution: "સાવધાની વાળી ગરમી"
+    level_high: "ખૂબ વધારે ગરમી"
+    thi: "થી"
+    sudhi: "સુધી"
+    heavy_before: "પહેલાં ભારે કામ કરી લો."
+    rest_high: "આ સમયમાં દર કલાકે દસ મિનિટ આરામ કરો."
+    rest_caution: "આ સમયમાં છાંયડામાં થોડો થોડો આરામ કરો."
+    water: "ઠંડું પીવાનું પાણી નજીક રાખો."
+  window: ["{start}", "thi", "{end}", "sudhi"]
+  heavy_before: ["{start}", "heavy_before"]
+board:
+  title: "આજની ગરમી"
+  normal: "સામાન્ય"
+  caution: "સાવધાની"
+  high: "ખૂબ વધારે ગરમી"
+  hours: "સમય"
+  heavy_before: "ભારે કામ આ પહેલાં"
+  rest_high: "દર કલાકે 10 મિનિટ આરામ"
+  rest_caution: "છાંયડામાં થોડો થોડો આરામ"
+  water: "વારંવાર ઠંડું પાણી પીવો"

@@ -1,0 +1,47 @@
+# हिंदी. DRAFT translation written with software help. A native speaker the workers trust must
+# review every line (and the voice clips) before this goes to a site. Then set reviewed: true.
+reviewed: false
+title: "कल की गर्मी योजना ({weekday})"
+site: "{alias}"
+level:
+  normal: "पूरी शिफ्ट सामान्य गर्मी"
+  caution: "सावधानी, {start} – {end}"
+  high: "बहुत ज़्यादा गर्मी, {start} – {end}"
+lines:
+  heavy_before: "भारी काम {start} से पहले करें"
+  rest_high: "{start} – {end}: हर घंटे 10 मिनट आराम"
+  rest_caution: "{start} – {end}: छाँव में थोड़ा-थोड़ा आराम"
+  water: "ठंडा पीने का पानी पास रखें"
+hottest: "सबसे गर्म: लगभग {hottest} °C WBGT, {hottest_time} के आसपास"
+ask: "क्या आप यह योजना मान सकते हैं? जवाब दें 1 = ठीक है, करेंगे · 2 = संभव नहीं"
+post_shift: "{alias}: क्या आज गर्मी योजना मानी जा सकी? जवाब दें 1 = हाँ · 2 = नहीं"
+footer: "इस कार्यस्थल का पूर्वानुमान Simmmer द्वारा। स्तर जाँच के लिए हैं; स्रोत स्कोरबोर्ड पर।"
+buttons: {ok: "ठीक है, करेंगे", no: "संभव नहीं", yes: "हाँ", not_followed: "नहीं"}
+weekdays: [सोमवार, मंगलवार, बुधवार, गुरुवार, शुक्रवार, शनिवार, रविवार]
+time:
+  periods: [[5, "सुबह"], [12, "दोपहर"], [16, "शाम"], [20, "रात"]]
+  format: "{period} {hm} बजे"
+voice:
+  clips:
+    intro: "आज की गर्मी योजना।"
+    level_normal: "पूरी शिफ्ट सामान्य गर्मी।"
+    level_caution: "सावधानी वाली गर्मी"
+    level_high: "बहुत ज़्यादा गर्मी"
+    se: "से"
+    tak: "तक"
+    heavy_before: "से पहले भारी काम कर लें।"
+    rest_high: "इस समय हर घंटे दस मिनट आराम करें।"
+    rest_caution: "इस समय छाँव में थोड़ा-थोड़ा आराम करें।"
+    water: "ठंडा पीने का पानी पास रखें।"
+  window: ["{start}", "se", "{end}", "tak"]
+  heavy_before: ["{start}", "heavy_before"]
+board:
+  title: "आज की गर्मी"
+  normal: "सामान्य"
+  caution: "सावधानी"
+  high: "बहुत ज़्यादा गर्मी"
+  hours: "समय"
+  heavy_before: "भारी काम इससे पहले"
+  rest_high: "हर घंटे 10 मिनट आराम"
+  rest_caution: "छाँव में थोड़ा-थोड़ा आराम"
+  water: "बार-बार ठंडा पानी पिएँ"

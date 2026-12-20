@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simmmer logger simulator</title>
+<meta name="claude:search" content="Interactive working model of a low-cost workplace heat logger: an ESP32 with a black globe, a shielded air sensor, an SD card and Wi-Fi uploads, installed beside a kitchen stove. You run the day at any speed, watch the wiring light up as the firmware reads sensors and uploads, and inject faults such as Wi-Fi outages or power cuts. Also called a digital twin, hardware simulator or device emulator, with a serial monitor, SD card browser and server view.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#121416);--ink:light-dark(#14181b,#eef1f3);--mute:light-dark(#56616a,#a3adb4);
+--line:light-dark(#dde2e6,#2b3237);--panel:light-dark(#f3f5f6,#1a1f22);
+--scene:#1e2429;--scene2:#272f35;--sink:#eef1f3;--smute:#9fb0bb;
+--red:#d7301f;--normal:#2e7d32;--caution:#f2a900;--high:#c62828;--ok:#2e9b45;--blue:#3b8fd9}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;margin:0}
+h1{font-size:clamp(30px,4vw,46px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:clamp(24px,3vw,34px);font-weight:800}
+h3{font-size:17px;font-weight:600}
+p{margin:.4em 0 0;max-width:70ch}
+.band{padding-block:clamp(24px,3.5vw,56px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.scene-band{background:var(--scene);color:var(--sink)}
+.scene-band p,.scene-band .mute{color:var(--smute)}
+.mute{color:var(--mute)}
+small,.small{font-size:13px}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+.clock{font:600 18px/1.2 Archivo,sans-serif}
+.clock b{font-size:28px;font-weight:800;display:block}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px}
+button,select,input[type=range]{font:inherit}
+button,select{min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 14px;cursor:pointer}
+.scene-band button,.scene-band select{background:var(--scene2);border-color:#3a444b;color:var(--sink)}
+button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button.primary{background:var(--red);border-color:var(--red);color:#fff;font-weight:600;min-width:96px}
+.seg{display:inline-flex;border-radius:8px;overflow:hidden;border:1px solid #3a444b}
+.seg button{border:0;border-radius:0;min-width:52px;padding:0 10px}
+.grid{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:20px;margin-top:18px}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+svg{display:block;max-width:100%;height:auto}
+.scene{border-radius:12px;overflow:hidden;background:#2a3238}
+.read{display:grid;gap:12px;align-content:start}
+.big{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.big b{font-size:clamp(48px,7vw,76px);font-weight:800;line-height:1}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 12px;font-weight:600;font-size:14px;color:#fff}
+.chip.normal{background:var(--normal)}.chip.caution{background:var(--caution);color:#1b1400}.chip.high{background:var(--high)}.chip.none{background:#59646c}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kv div{background:var(--scene2);border-radius:8px;padding:8px 10px}
+.kv span{display:block;font-size:13px;color:var(--smute)}
+.kv strong{font-size:20px}
+.status{background:var(--scene2);border-radius:8px;padding:10px 12px;display:grid;gap:4px;font-size:14px}
+.status div{display:flex;justify-content:space-between;gap:10px}
+.status em{font-style:normal;color:var(--smute)}
+.faults{margin-top:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.faults label{display:grid;gap:4px;font-size:13px;color:var(--smute)}
+.faults select,.faults button{width:100%}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.presets button{font-size:14px}
+.note{font-size:13px;color:var(--smute);margin-top:10px}
+.two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;margin-top:18px}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border-radius:12px;padding:14px 16px}
+.steps{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px}
+.steps li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:6px 8px;border-radius:6px;font-size:14px}
+.steps li.on{background:var(--red);color:#fff}
+.steps li.skip{color:var(--mute);text-decoration:line-through}
+.steps li .ms{font-variant-numeric:tabular-nums;color:var(--mute)}
+.steps li.on .ms{color:#fff}
+.steps li .bus{font-size:12px;border:1px solid var(--line);border-radius:4px;padding:0 5px}
+.cur{display:flex;align-items:end;gap:1px;height:80px;margin-top:10px}
+.cur i{flex:1;background:var(--red);min-height:1px;border-radius:1px 1px 0 0}
+.cur i.rf{background:var(--blue)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:18px}
+figure{margin:0}
+figcaption{font-size:13px;color:var(--mute);margin-top:6px}
+.circwrap{overflow-x:auto}
+@media(max-width:600px){.circwrap svg{width:680px;max-width:none}}
+.circ .w{stroke:currentColor;opacity:.45;stroke-width:2;fill:none}
+.circ .w.on{stroke:var(--red);opacity:1;stroke-width:4}
+.circ .w.rf.on{stroke:var(--blue)}
+.circ .part{fill:var(--panel);stroke:currentColor;stroke-width:1.5}
+.circ .part.off{stroke-dasharray:5 4;opacity:.5}
+.circ text{fill:currentColor;font:12px Archivo,sans-serif}
+.circ .t{font-weight:600;font-size:13px}
+.circ .pin{font-size:11px}
+.serial{background:#0f1315;color:#cfe3d6;font:13px/1.5 "JetBrains Mono",ui-monospace,monospace;border-radius:10px;padding:10px 12px;height:300px;overflow:auto;white-space:pre}
+.serial .row{color:#8ea596}.serial .warn{color:#ffcf5c}.serial .err{color:#ff8a7a}.serial .boot{color:#8fd3ff}.serial .ok{color:#7be08e}
+.files{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.files button{font-size:13px;min-height:36px}
+.filebox{background:#0f1315;color:#cfe3d6;font:12.5px/1.5 "JetBrains Mono",ui-monospace,monospace;border-radius:10px;padding:10px 12px;margin-top:8px;height:170px;overflow:auto;white-space:pre}
+.chart{width:100%;margin-top:8px}
+.chart text{font:12px Archivo,sans-serif;fill:var(--mute)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mute);margin-top:6px}
+.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}
+.hours{display:grid;gap:4px;margin-top:10px}
+.hours div{display:grid;grid-template-columns:52px minmax(0,1fr) 92px;gap:8px;align-items:center;font-size:13px}
+.hours .track{background:var(--line);border-radius:4px;height:20px;position:relative;overflow:hidden}
+.hours .fill{position:absolute;inset:0 auto 0 0;border-radius:4px}
+.fill.normal{background:var(--normal)}
+.fill.caution{background:repeating-linear-gradient(45deg,var(--caution) 0 6px,#ffd45c 6px 9px)}
+.fill.high{background:repeating-linear-gradient(45deg,var(--high) 0 5px,#e2574f 5px 8px),var(--high)}
+.fill.sparse{background:repeating-linear-gradient(90deg,#8a959c 0 3px,transparent 3px 7px)}
+.msg{background:#e7f6e9;color:#13261a;border-radius:12px 12px 12px 4px;padding:12px 14px;white-space:pre-wrap;font-size:15px;max-width:440px;box-shadow:0 1px 0 rgba(0,0,0,.12)}
+:root[data-theme=dark] .msg{background:#1f3b29;color:#e5f5ea}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .msg{background:#1f3b29;color:#e5f5ea}}
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.board div{border:2px solid var(--line);border-radius:10px;padding:10px;text-align:center;font-weight:600;font-size:14px;opacity:.35}
+.board div.cur{opacity:1;border-color:var(--ink)}
+.board svg{margin:0 auto 6px;width:44px;height:44px}
+.log{display:grid;gap:6px;margin-top:10px;font-size:13px}
+.log div{display:grid;grid-template-columns:62px minmax(0,1fr);gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.log code{font:12px/1.45 "JetBrains Mono",monospace;overflow-wrap:anywhere}
+.alerts{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px}
+.alerts li{border-left:4px solid var(--caution);padding:4px 10px;background:var(--panel);font-size:14px}
+.alerts li.bad{border-color:var(--high)}
+.alerts li.fine{border-color:var(--ok)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute)}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tfoot td{font-weight:800;border-bottom:0}
+.scroll{overflow-x:auto}
+.figure-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:12px}
+.figure-k div{border-top:3px solid var(--ink);padding-top:6px}
+.figure-k b{display:block;font-size:30px;font-weight:800;line-height:1.1}
+.figure-k span{font-size:13px;color:var(--mute)}
+.range{display:flex;align-items:center;gap:8px}
+.range input{flex:1;accent-color:var(--red);min-height:44px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.kv strong{font-size:17px}}
+@media(prefers-reduced-motion:reduce){.anim{animation:none!important;transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<section class="band scene-band">
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Simmmer logger simulator</h1>
+      <p>One logger beside a kitchen stove, running firmware 1.0.0 minute by minute. Change the speed, break things, and watch what the device, the SD card and the server do.</p>
+    </div>
+    <div class="clock" aria-live="off"><b id="clk">--:--</b><span id="clkd">Tuesday 2 Mar 2027 · IST</span></div>
+  </div>
+
+  <div class="bar" role="group" aria-label="Time controls">
+    <button id="play" class="primary" aria-pressed="false">Pause</button>
+    <div class="seg" role="group" aria-label="Speed">
+      <button data-sp="1">1×</button><button data-sp="10">10×</button><button data-sp="60">60×</button><button data-sp="300">300×</button><button data-sp="1800">1800×</button>
+    </div>
+    <button id="skipup">Skip to next upload</button>
+    <span class="small mute" id="spnote">60×: one logger minute per second</span>
+  </div>
+
+  <div class="grid">
+    <div class="scene">
+      <svg id="scene" viewBox="0 0 900 540" role="img" aria-label="The logger installed beside a gas range: black globe and air sensor shield at 1.1 metres on a stand, electronics box lower down, Wi-Fi router on the wall">
+        <defs>
+          <linearGradient id="gWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a444c"/><stop offset="1" stop-color="#2c343a"/></linearGradient>
+          <linearGradient id="gSteel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9d1d6"/><stop offset="1" stop-color="#7f8a91"/></linearGradient>
+          <linearGradient id="gPot" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7d878e"/><stop offset=".45" stop-color="#d8dee2"/><stop offset="1" stop-color="#6b757c"/></linearGradient>
+          <linearGradient id="gFlame" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#2f7bff"/><stop offset=".35" stop-color="#ff8a1f"/><stop offset="1" stop-color="#ffd84a"/></linearGradient>
+          <radialGradient id="gGlobe" cx=".35" cy=".32" r=".75"><stop offset="0" stop-color="#5b6266"/><stop offset=".35" stop-color="#1a1d1f"/><stop offset="1" stop-color="#050606"/></radialGradient>
+          <radialGradient id="gGlow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff5a2a" stop-opacity=".75"/><stop offset="1" stop-color="#ff5a2a" stop-opacity="0"/></radialGradient>
+          <linearGradient id="gBox" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9dde0"/><stop offset="1" stop-color="#9aa3a9"/></linearGradient>
+          <linearGradient id="gPlate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#c9d0d5"/></linearGradient>
+          <linearGradient id="gFloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4038"/><stop offset="1" stop-color="#2e2823"/></linearGradient>
+          <pattern id="tiles" width="40" height="30" patternUnits="userSpaceOnUse"><path d="M0 0H40M0 0V30" stroke="#47525a" stroke-width="1"/></pattern>
+        </defs>
+        <!-- wall and floor -->
+        <rect width="900" height="470" fill="url(#gWall)"/>
+        <rect width="900" height="470" fill="url(#tiles)" opacity=".55"/>
+        <rect y="470" width="900" height="70" fill="url(#gFloor)"/>
+        <path d="M0 470H900" stroke="#1b1612" stroke-width="3"/>
+        <!-- extractor hood -->
+        <path d="M40 30H330L300 92H70Z" fill="#6f7a82"/><path d="M70 92H300V100H70Z" fill="#4c565d"/>
+        <rect x="150" y="0" width="70" height="30" fill="#5e6870"/>
+        <text x="185" y="70" fill="#d9e0e4" font-size="13" text-anchor="middle">extractor hood</text>
+        <!-- heat shimmer -->
+        <g id="shimmer" opacity=".4" stroke="#ffb27a" stroke-width="2" fill="none">
+          <path class="anim" d="M95 150q8-12 0-24t0-24 0-24"/><path class="anim" d="M185 150q8-12 0-24t0-24 0-24"/><path class="anim" d="M270 150q8-12 0-24t0-24 0-24"/>
+        </g>
+        <!-- range -->
+        <rect x="30" y="200" width="300" height="270" fill="url(#gSteel)"/>
+        <rect x="30" y="196" width="300" height="10" fill="#e3e8eb"/>
+        <rect x="52" y="240" width="256" height="130" rx="6" fill="#59646b"/><rect x="62" y="250" width="236" height="110" rx="4" fill="#20262a"/>
+        <circle cx="80" cy="400" r="9" fill="#2a3135"/><circle cx="130" cy="400" r="9" fill="#2a3135"/><circle cx="230" cy="400" r="9" fill="#2a3135"/><circle cx="280" cy="400" r="9" fill="#2a3135"/>
+        <text x="180" y="440" fill="#1b2023" font-size="13" text-anchor="middle">4-burner gas range</text>
+        <!-- flames -->
+        <g id="flames">
+          <path class="fl" d="M78 196q-10-14 0-26q4 8 8 0q10 12 0 26z" fill="url(#gFlame)"/><path class="fl" d="M100 196q-10-14 0-26q4 8 8 0q10 12 0 26z" fill="url(#gFlame)"/>
+          <path class="fl" d="M170 196q-10-14 0-26q4 8 8 0q10 12 0 26z" fill="url(#gFlame)"/><path class="fl" d="M192 196q-10-14 0-26q4 8 8 0q10 12 0 26z" fill="url(#gFlame)"/>
+          <path class="fl" d="M258 196q-10-14 0-26q4 8 8 0q10 12 0 26z" fill="url(#gFlame)"/><path class="fl" d="M280 196q-10-14 0-26q4 8 8 0q10 12 0 26z" fill="url(#gFlame)"/>
+        </g>
+        <!-- pots -->
+        <path d="M62 146H126V184Q126 190 120 190H68Q62 190 62 184Z" fill="url(#gPot)"/><rect x="56" y="142" width="76" height="6" rx="3" fill="#9aa4ab"/>
+        <path d="M152 156H222V186Q222 190 218 190H156Q152 190 152 186Z" fill="url(#gPot)"/><rect x="146" y="152" width="82" height="6" rx="3" fill="#9aa4ab"/>
+        <path d="M244 160H300V186Q300 190 296 190H248Q244 190 244 186Z" fill="url(#gPot)"/><path d="M300 166H318" stroke="#2b3236" stroke-width="5" stroke-linecap="round"/>
+        <!-- worker position -->
+        <g opacity=".55" fill="none" stroke="#d9e0e4" stroke-width="2" stroke-dasharray="6 5">
+          <circle cx="432" cy="168" r="20"/>
+          <path d="M404 470V300Q404 210 432 200Q460 210 460 300V470"/>
+        </g>
+        <text x="432" y="500" fill="#d9e0e4" font-size="13" text-anchor="middle">worker stands here</text>
+        <!-- router -->
+        <rect x="790" y="70" width="80" height="24" rx="5" fill="#e9edf0"/><path d="M800 70V48M860 70V48" stroke="#e9edf0" stroke-width="3"/>
+        <circle id="rled" cx="805" cy="82" r="3" fill="#2e9b45"/>
+        <g id="arcs" fill="none" stroke="#8fd3ff" stroke-width="3" opacity="0"><path d="M812 42q18-14 36 0"/><path d="M804 32q26-20 52 0"/><path d="M796 22q34-26 68 0"/></g>
+        <text x="830" y="112" fill="#d9e0e4" font-size="13" text-anchor="middle">site Wi-Fi</text>
+        <!-- wall socket + usb cable -->
+        <rect x="846" y="320" width="34" height="34" rx="4" fill="#e9edf0"/><circle cx="858" cy="337" r="3" fill="#555"/><circle cx="868" cy="337" r="3" fill="#555"/>
+        <path id="usb" d="M846 345Q760 360 720 330Q690 310 642 300" fill="none" stroke="#111" stroke-width="3"/>
+        <!-- stand: tripod + pole -->
+        <path d="M600 400L560 470M600 400L640 470M600 400L600 470" stroke="#15191c" stroke-width="5" stroke-linecap="round"/>
+        <rect x="596" y="120" width="8" height="282" fill="#2b3236"/>
+        <!-- globe arm -->
+        <path d="M600 140H552" stroke="#ece6d9" stroke-width="5" stroke-linecap="round"/>
+        <circle id="glow" cx="540" cy="140" r="34" fill="url(#gGlow)" opacity="0"/>
+        <circle cx="540" cy="140" r="15" fill="url(#gGlobe)"/>
+        <!-- shield arm + shield -->
+        <path d="M604 128H660" stroke="#ece6d9" stroke-width="5" stroke-linecap="round"/>
+        <g id="shield">
+          <path d="M640 106h52v6h-52z" fill="url(#gPlate)"/>
+          <path d="M642 118h48l3 5h-54z" fill="url(#gPlate)"/><path d="M642 128h48l3 5h-54z" fill="url(#gPlate)"/><path d="M642 138h48l3 5h-54z" fill="url(#gPlate)"/><path d="M642 148h48l3 5h-54z" fill="url(#gPlate)"/><path d="M642 158h48l3 5h-54z" fill="url(#gPlate)"/>
+          <path d="M648 104V166M684 104V166" stroke="#9aa4ab" stroke-width="1.5"/>
+          <rect x="661" y="134" width="10" height="7" fill="#1f7ae0"/>
+        </g>
+        <!-- box -->
+        <rect x="566" y="250" width="68" height="54" rx="5" fill="url(#gBox)"/>
+        <rect x="566" y="250" width="68" height="8" rx="4" fill="#eef1f3"/>
+        <circle id="led" cx="580" cy="270" r="4" fill="#26313a"/>
+        <text x="600" y="292" fill="#2b3236" font-size="11" text-anchor="middle">SIM-07</text>
+        <rect x="574" y="304" width="8" height="6" fill="#222"/><rect x="596" y="304" width="8" height="6" fill="#222"/><rect x="618" y="304" width="8" height="6" fill="#222"/>
+        <!-- cables with drip loops -->
+        <path id="cglobe" d="M578 310Q575 340 560 336Q545 330 548 300L548 160Q548 150 540 155" fill="none" stroke="#111" stroke-width="2.5"/>
+        <path id="csht" d="M600 310Q600 345 616 340Q628 334 628 300L628 170Q628 140 666 141" fill="none" stroke="#c8c8c8" stroke-width="2.5"/>
+        <!-- dimensions -->
+        <g stroke="#d9e0e4" stroke-width="1.2" fill="#d9e0e4" font-size="13">
+          <path d="M500 140V470M494 140H506M494 470H506"/><text x="492" y="310" text-anchor="end" stroke="none">1.1 m</text>
+          <path d="M716 277V470M710 277H722M710 470H722"/><text x="724" y="400" stroke="none">0.65 m</text>
+          <path d="M540 92H666M540 86V98M666 86V98"/><text x="603" y="84" text-anchor="middle" stroke="none">~25 cm apart</text>
+        </g>
+        <!-- live labels -->
+        <g font-size="14" fill="#ffffff" font-weight="600">
+          <text id="lGlobe" x="420" y="128">Tg --</text>
+          <text id="lShield" x="706" y="140">Ta -- · RH --</text>
+          <text id="lBox" x="646" y="262">box</text>
+          <text id="lBox2" x="646" y="280" font-weight="400" font-size="13" fill="#c9d4db">--</text>
+        </g>
+        <g font-size="13" fill="#c9d4db">
+          <text x="420" y="146">black globe, 50 mm</text>
+          <text x="706" y="158">radiation shield, SHT31 inside</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="read">
+      <div>
+        <span class="small mute">WBGT estimate at the worker's position</span>
+        <div class="big"><b id="wbgt">--</b><span>°C</span><span id="lvl" class="chip none">--</span></div>
+        <span class="small mute" id="wbnote">calibrated k = 0.10, c = 0.60 (example values from a co-location week)</span>
+      </div>
+      <div class="kv">
+        <div><span>Air (SHT31)</span><strong id="vTa">--</strong></div>
+        <div><span>Humidity</span><strong id="vRh">--</strong></div>
+        <div><span>Globe (DS18B20)</span><strong id="vTg">--</strong></div>
+      </div>
+      <div class="status">
+        <div><span>Firmware</span><b id="sFw">--</b></div>
+        <div><span>Next wake</span><em id="sWake">--</em></div>
+        <div><span>Next Wi-Fi upload</span><em id="sUp">--</em></div>
+        <div><span>Rows waiting on SD</span><em id="sQ">--</em></div>
+        <div><span>Clock (DS3231)</span><em id="sClk">--</em></div>
+        <div><span>Battery</span><em id="sBat">--</em></div>
+        <div><span>Row counter (seq)</span><em id="sSeq">--</em></div>
+        <div><span>Last server answer</span><em id="sSrv">--</em></div>
+      </div>
+    </div>
+  </div>
+
+  <h3 style="margin-top:22px">Break things</h3>
+  <div class="faults">
+    <label>Site Wi-Fi<select id="fWifi"><option value="on">Working</option><option value="off">Down</option></select></label>
+    <label>Server<select id="fSrv"><option value="ok">Working</option><option value="down">Down (503)</option><option value="token">Wrong token (403)</option><option value="lost">Replies lost (timeout)</option></select></label>
+    <label>Globe probe<select id="fGlobe"><option value="on">Connected</option><option value="off">Knocked loose</option></select></label>
+    <label>Air sensor (SHT31)<select id="fSht"><option value="on">Connected</option><option value="off">Unplugged</option></select></label>
+    <label>Clock coin cell<select id="fCoin"><option value="on">CR2032 good</option><option value="off">Dead</option></select></label>
+    <label>Power<select id="fPow"><option value="usb">USB charger + cell</option><option value="bat">Cell only (18650)</option></select></label>
+    <label>Fan near stove<select id="fFan"><option value="off">Off</option><option value="on">On</option></select></label>
+    <label>Stove use<select id="fStove"><option value="auto">Follow the shift</option><option value="0">Off</option><option value="0.5">Half</option><option value="1">Full</option></select></label>
+    <label>Power cut<button id="cut">Cut power 20 min</button></label>
+    <label>Battery<button id="swap">Fit a charged cell</button></label>
+  </div>
+  <div class="presets" role="group" aria-label="Scenarios">
+    <span class="small mute" style="align-self:center">Scenarios:</span>
+    <button data-sc="normal">Normal day</button>
+    <button data-sc="rush">Lunch rush</button>
+    <button data-sc="wifi">Wi-Fi down 3 h</button>
+    <button data-sc="server">Server down 1 h</button>
+    <button data-sc="token">Wrong token</button>
+    <button data-sc="coin">Site power cut, dead coin cell</button>
+    <button data-sc="probe">Globe knocked loose</button>
+    <button data-sc="flat">Cell running flat</button>
+  </div>
+  <p class="note">Everything here is simulated: the kitchen's temperatures come from a model, not measurements. The logger logic follows firmware 1.0.0 (<code>simmmer_core</code>) and the server rules (<code>api.py</code>, <code>qc.py</code>, <code>plan.py</code>). Currents are estimates for a DevKit board.</p>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+  <h2>Inside the box: which wire is busy right now</h2>
+  <p class="mute">Each wake lights the wires the firmware is using. Set 1× or 10× to follow one wake step by step.</p>
+  <div class="two">
+    <figure class="panel">
+      <div class="circwrap" tabindex="0" aria-label="Wiring diagram, scrolls sideways on small screens"><svg id="circ" class="circ" viewBox="0 0 960 470" role="img" aria-label="Wiring: USB charger and 18650 cell through a protected TP4056, switch and 3.3 V regulator feed the ESP32; SHT31 and DS3231 share the I2C bus on GPIO21 and 22, the DS18B20 globe probe is on GPIO4 with a 4.7 kilo-ohm pull-up, the microSD card is on SPI, and a 100k/100k divider feeds GPIO34">
+        <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+        <!-- power chain -->
+        <rect class="part" x="20" y="30" width="110" height="46" rx="6"/><text class="t" x="75" y="50" text-anchor="middle">USB 5 V</text><text x="75" y="67" text-anchor="middle">charger</text>
+        <rect class="part" x="20" y="110" width="110" height="56" rx="6"/><text class="t" x="75" y="132" text-anchor="middle">TP4056</text><text x="75" y="150" text-anchor="middle">with protection</text>
+        <rect class="part" id="pCell" x="20" y="200" width="110" height="46" rx="18"/><text class="t" x="75" y="220" text-anchor="middle">18650 cell</text><text id="tCell" x="75" y="237" text-anchor="middle">4.15 V</text>
+        <rect class="part" x="170" y="110" width="80" height="56" rx="6"/><text class="t" x="210" y="134" text-anchor="middle">switch</text><text x="210" y="152" text-anchor="middle">SPST</text>
+        <rect class="part" x="290" y="110" width="110" height="56" rx="6"/><text class="t" x="345" y="132" text-anchor="middle">LDO 3.3 V</text><text x="345" y="150" text-anchor="middle">≥500 mA + 1000 µF</text>
+        <path id="wUsb" class="w pw" d="M75 76V110"/>
+        <path class="w pw" d="M75 166V200"/>
+        <path class="w pw" d="M130 138H170"/>
+        <path class="w pw" d="M250 138H290"/>
+        <path id="w3v3" class="w pw" d="M400 138H470"/>
+        <text x="420" y="130">3V3</text>
+        <!-- divider -->
+        <path class="w" d="M210 166V300"/>
+        <rect class="part" x="196" y="300" width="28" height="40"/><text x="236" y="325">100k</text>
+        <rect class="part" x="196" y="370" width="28" height="40"/><text x="236" y="395">100k</text>
+        <path class="w" d="M210 340V370M210 410V440"/><text x="200" y="456">GND</text>
+        <path id="wAdc" class="w" d="M224 355H470"/><text x="300" y="348">battery sense → GPIO34</text>
+        <!-- ESP32 -->
+        <rect class="part" x="470" y="90" width="170" height="330" rx="8"/>
+        <text class="t" x="555" y="116" text-anchor="middle">ESP32 DevKit</text>
+        <rect x="520" y="60" width="70" height="30" fill="none" stroke="currentColor" stroke-dasharray="4 3"/>
+        <text x="555" y="80" text-anchor="middle" class="pin">antenna</text>
+        <g id="wRf" class="w rf"><path d="M570 52q14-10 28 0"/><path d="M564 42q20-16 40 0"/></g>
+        <text class="pin" x="480" y="142">3V3</text><text class="pin" x="480" y="358">GPIO34</text>
+        <text class="pin" x="630" y="160" text-anchor="end">GPIO21 SDA</text><text class="pin" x="630" y="190" text-anchor="end">GPIO22 SCL</text>
+        <text class="pin" x="630" y="250" text-anchor="end">GPIO4 1-Wire</text>
+        <text class="pin" x="630" y="310" text-anchor="end">GPIO5 CS</text><text class="pin" x="630" y="330" text-anchor="end">GPIO18 SCK</text><text class="pin" x="630" y="350" text-anchor="end">GPIO19 MISO</text><text class="pin" x="630" y="370" text-anchor="end">GPIO23 MOSI</text>
+        <text id="tCpu" x="555" y="400" text-anchor="middle">deep sleep</text>
+        <!-- I2C -->
+        <g id="wI2c" class="w"><path d="M640 156H760M640 186H760M700 156V95H760M716 186V125H760"/></g>
+        <rect class="part" id="pSht" x="760" y="60" width="180" height="76" rx="6"/><text class="t" x="850" y="84" text-anchor="middle">SHT31-D  0x44</text><text x="850" y="103" text-anchor="middle">air temperature, humidity</text><text x="850" y="121" text-anchor="middle">in the radiation shield</text>
+        <rect class="part" id="pRtc" x="760" y="150" width="180" height="56" rx="6"/><text class="t" x="850" y="172" text-anchor="middle">DS3231  0x68</text><text id="tRtc" x="850" y="191" text-anchor="middle">clock + CR2032</text>
+        <!-- 1-wire -->
+        <g id="w1w" class="w"><path d="M640 246H760"/></g>
+        <rect class="part" x="690" y="214" width="14" height="24"/><text x="680" y="228" text-anchor="end" class="pin">4.7k to 3V3</text>
+        <path class="w" d="M697 238V246"/>
+        <rect class="part" id="pGlobe" x="760" y="220" width="180" height="56" rx="6"/><text class="t" x="850" y="242" text-anchor="middle">DS18B20 probe</text><text x="850" y="261" text-anchor="middle">tip at the globe's centre</text>
+        <!-- SPI -->
+        <g id="wSpi" class="w"><path d="M640 306H760M640 326H760M640 346H760M640 366H760"/></g>
+        <rect class="part" x="760" y="294" width="180" height="84" rx="6"/><text class="t" x="850" y="318" text-anchor="middle">microSD, 3.3 V type</text><text id="tSd" x="850" y="338" text-anchor="middle">16 GB</text><text x="850" y="358" text-anchor="middle">daily log + upload queue</text>
+        <text x="760" y="410">All modules share 3V3 and GND.</text>
+      </svg></div>
+      <figcaption>Pins match the build guide. The battery feeds the ESP32's 3V3 pin through an external regulator, never its 5 V pin.</figcaption>
+    </figure>
+    <div class="panel">
+      <h3 id="wkTitle">Last wake</h3>
+      <ol class="steps" id="steps"></ol>
+      <div class="cur" id="cur" aria-label="Current draw during the last wake"></div>
+      <p class="small mute" id="curnote">Current during the last wake. Red is the CPU and sensors; blue is Wi-Fi.</p>
+    </div>
+  </div>
+  <div class="figs">
+    <figure class="panel">
+      <svg viewBox="0 0 300 200" role="img" aria-label="Cross-section of the black globe: a hollow 50 mm steel ball painted matte black, the DS18B20 probe sealed with silicone so its tip sits at the centre, held on a plastic rod">
+        <circle cx="130" cy="100" r="70" fill="#1b1e20" stroke="#000" stroke-width="6"/>
+        <circle cx="130" cy="100" r="64" fill="#2c3236"/>
+        <rect x="190" y="94" width="100" height="12" fill="#b8c1c7"/><rect x="128" y="96" width="66" height="8" fill="#b8c1c7"/>
+        <circle cx="130" cy="100" r="5" fill="#ff5a2a"/>
+        <rect x="186" y="90" width="10" height="20" fill="#e6e1d6"/>
+        <path d="M130 170V198" stroke="#ece6d9" stroke-width="8"/>
+        <text x="130" y="60" fill="#d9e0e4" font-size="12" text-anchor="middle">air inside</text>
+        <text x="20" y="20" fill="currentColor" font-size="12">matte black steel, 0.5–1 mm wall</text>
+        <text x="200" y="130" fill="currentColor" font-size="12">silicone seal</text>
+        <text x="210" y="88" fill="currentColor" font-size="12">probe sheath</text>
+        <text x="138" y="196" fill="currentColor" font-size="12">plastic rod</text>
+      </svg>
+      <figcaption>Black globe, cut open. The probe tip sits at the centre and reads the globe temperature, which settles in 5–10 minutes.</figcaption>
+    </figure>
+    <figure class="panel">
+      <svg viewBox="0 0 300 200" role="img" aria-label="Cross-section of the radiation shield: stacked white plates with gaps for airflow, a solid cap on top, and the SHT31 sensor hanging in the middle without touching the plates">
+        <rect x="60" y="22" width="180" height="10" fill="#f4f6f7" stroke="#9aa4ab"/>
+        <g fill="#f4f6f7" stroke="#9aa4ab"><path d="M60 46h70l-6 8h-58zM170 46h70l-6 8h-58z"/><path d="M60 70h70l-6 8h-58zM170 70h70l-6 8h-58z"/><path d="M60 94h70l-6 8h-58zM170 94h70l-6 8h-58z"/><path d="M60 118h70l-6 8h-58zM170 118h70l-6 8h-58z"/><path d="M60 142h70l-6 8h-58zM170 142h70l-6 8h-58z"/></g>
+        <path d="M150 32V96" stroke="#c8c8c8" stroke-width="2"/><rect x="141" y="96" width="18" height="12" fill="#1f7ae0"/>
+        <g stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#ar2)"><path d="M10 64H52"/><path d="M248 88H290"/><path d="M10 136H52"/></g>
+        <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--blue)"/></marker></defs>
+        <text x="150" y="16" fill="currentColor" font-size="12" text-anchor="middle">solid cap keeps drips off</text>
+        <text x="150" y="176" fill="currentColor" font-size="12" text-anchor="middle">air flows between the plates</text>
+        <text x="166" y="106" fill="currentColor" font-size="12">SHT31</text>
+      </svg>
+      <figcaption>Radiation shield. The white plates shade the air sensor from the stove's radiant heat but let air through, so it reads air, not radiation.</figcaption>
+    </figure>
+    <figure class="panel">
+      <h3>Power budget, live</h3>
+      <div class="figure-k">
+        <div><b id="pAvg">--</b><span>average mA, last hour</span></div>
+        <div><b id="pDays">--</b><span>days on a 2,500 mAh cell</span></div>
+      </div>
+      <p class="small mute">Runtime ≈ cell mAh × 0.8 ÷ (average mA × 24). A DevKit draws about 8 mA even in deep sleep (USB chip, LED, regulator), so use mains USB where there is a socket.</p>
+    </figure>
+  </div>
+</div>
+</section>
+
+<section class="band" style="background:var(--panel)">
+<div class="wrap">
+  <h2 id="trTitle">Today at the stove</h2>
+  <p class="mute" id="trSub">What the logger measured, minute by minute.</p>
+  <svg id="trace" class="chart" role="img" aria-label="Today's minute readings: air, globe and WBGT estimate, with caution and high-heat bands and upload markers"></svg>
+  <div class="legend"><span><i style="background:var(--red);height:4px"></i>WBGT estimate</span><span><i style="background:#555"></i>globe</span><span><i style="background:var(--blue)"></i>air</span><span><i style="background:var(--ok);height:8px;width:4px"></i>upload delivered</span><span><i style="background:var(--high);height:8px;width:4px"></i>upload failed</span><span>bands: caution 29 °C, high 32 °C</span></div>
+  <div class="two">
+    <div>
+      <h3>Serial monitor, 115200 baud</h3>
+      <div class="serial" id="serial" tabindex="0" aria-label="Serial monitor output"></div>
+    </div>
+    <div>
+      <h3>SD card</h3>
+      <div class="files" id="files" role="group" aria-label="Files on the SD card"></div>
+      <div class="filebox" id="filebox" tabindex="0" aria-label="File contents, last lines"></div>
+      <p class="small mute" id="fileinfo"></p>
+    </div>
+  </div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+  <h2>On the server</h2>
+  <p class="mute">Only rows that arrive count. The server ignores duplicates, rejects bad clocks, and needs 45 good minutes before an hour is used.</p>
+  <div class="two">
+    <div>
+      <h3>Hourly WBGT from received rows, shift 9 AM–6 PM</h3>
+      <div class="hours" id="hours"></div>
+      <h3 style="margin-top:20px">Upload requests</h3>
+      <div class="log" id="reqs"></div>
+    </div>
+    <div>
+      <h3>Team alerts</h3>
+      <ul class="alerts" id="alerts"></ul>
+      <h3 style="margin-top:20px">Evening plan for the shift-setter</h3>
+      <p class="small mute">Preview using today's received hours in place of tomorrow's forecast. Same rules as the server: longest run at the top level, never fewer hours.</p>
+      <div class="msg" id="plan"></div>
+      <h3 style="margin-top:20px">Worker board, now</h3>
+      <div class="board" id="board">
+        <div data-l="normal"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" fill="var(--normal)"/></svg>Normal</div>
+        <div data-l="caution"><svg viewBox="0 0 44 44"><path d="M22 3L42 40H2Z" fill="var(--caution)"/></svg>Caution</div>
+        <div data-l="high"><svg viewBox="0 0 44 44"><rect x="4" y="4" width="36" height="36" fill="var(--high)"/></svg>High heat</div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<section class="band" style="background:var(--panel)">
+<div class="wrap">
+  <h2>What it is made of: ₹2,761 a logger</h2>
+  <div class="two">
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>Part</th><th>Job in the model</th><th class="n">₹</th></tr></thead>
+        <tbody id="bom"></tbody>
+        <tfoot><tr><td>Deck BOM total</td><td>plus about ₹100–200 of required fixes</td><td class="n">2,761</td></tr></tfoot>
+      </table>
+    </div>
+    <div>
+      <h3>Required fixes the model assumes</h3>
+      <ul id="fixes" class="small"></ul>
+      <h3 style="margin-top:16px">Accuracy targets</h3>
+      <table><thead><tr><th>Quantity</th><th class="n">Target</th></tr></thead><tbody id="acc"></tbody></table>
+      <p class="small mute">Targets from Singapore MOM figures for workplace WBGT meters, as used in the build guide.</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<script>
+{
+// ============================================================== constants (firmware 1.0.0)
+const IST = 19800, DEVICE = 'SIM-07', FW = '1.0.0';
+const UPLOAD_EVERY = 15, CHUNK_ROWS = 200, MAX_CHUNKS = 10, WIFI_MIN_VBAT = 3.45;
+const EARLIEST = 1767225600, RTC_RESET = 946684800;          // 2026-01-01, DS3231 reset value 2000-01-01
+const K = 0.10, C = 0.60, CAUTION = 29, HIGH = 32;
+const OUTBOX = '/outbox.csv', POS = '/outbox.pos', STATE = '/state.txt', UNSYNCED = '/unsynced.csv';
+const SLEEP_MA = 8, CELL_MAH = 2500;
+const START = Date.UTC(2027, 2, 1, 0, 0) / 1000;            // 1 Mar 2027 05:30 IST: pre-run starts here
+const OPEN = Date.UTC(2027, 2, 2, 6, 10) / 1000;            // 2 Mar 2027 11:40 IST: page opens here
+const WEEK = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const $ = s => document.querySelector(s);
+const pad = n => String(n).padStart(2, '0');
+
+// ============================================================== helpers
+let seed = 7;
+const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(2 * Math.PI * rnd());
+const iso = e => { const d = new Date(e * 1000); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}T${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}Z`; };
+const fmt = (v, dp) => (v == null || !isFinite(v) || v < -60 || v > 150) ? 'nan' : v.toFixed(dp);
+const local = t => new Date((t + IST) * 1000);
+const hm = t => { const d = local(t); return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`; };
+const ampm = (h, m) => { const h12 = h % 12 || 12, s = h < 12 ? 'AM' : 'PM'; return m ? `${h12}:${pad(m)} ${s}` : `${h12} ${s}`; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const stull = (ta, rh) => ta * Math.atan(0.151977 * Math.sqrt(rh + 8.313659)) + Math.atan(ta + rh) - Math.atan(rh - 1.676331) + 0.00391838 * rh ** 1.5 * Math.atan(0.023101 * rh) - 4.686035;
+const wbgtOf = (ta, rh, tg, k = K, c = C) => (isFinite(ta) && isFinite(rh) && isFinite(tg)) ? 0.7 * (stull(ta, Math.min(100, Math.max(0, rh))) + k * (tg - ta) + c) + 0.3 * tg : NaN;
+const levelOf = w => !isFinite(w) ? 'none' : w >= HIGH ? 'high' : w >= CAUTION ? 'caution' : 'normal';
+const LEVEL_NAME = { normal: 'Normal', caution: 'Caution', high: 'High heat', none: 'No reading' };
+const rhFrom = (t, td) => Math.min(100, 100 * Math.exp(17.625 * td / (243.04 + td)) / Math.exp(17.625 * t / (243.04 + t)));
+const cellV = soc => { const p = [[0,3.0],[.03,3.3],[.08,3.45],[.15,3.55],[.3,3.68],[.5,3.78],[.7,3.9],[.9,4.05],[1,4.18]]; for (let i = 1; i < p.length; i++) if (soc <= p[i][0]) { const [a, va] = p[i-1], [b, vb] = p[i]; return va + (vb - va) * (soc - a) / (b - a); } return 4.18; };
+const classify = c => c >= 200 && c < 300 ? 'advance' : (c === 401 || c === 403) ? 'stop-auth' : (c === 408 || c === 429 || c >= 500 || c <= 0) ? 'retry-later' : 'stop-rejected';
+const shouldConnect = (seq, every, ok) => seq === 0 ? true : !ok ? seq % 5 === 0 : seq % every === 0;
+const formatRow = r => [r.dev, r.seq, iso(r.epoch), fmt(r.ta, 2), fmt(r.rh, 1), fmt(r.tg, 2), fmt(r.vbat, 2), r.fw].join(',');
+
+// ============================================================== state
+const F = { wifi: true, srv: 'ok', globe: true, sht: true, coin: true, pow: 'usb', fan: false, stove: 'auto' };
+let S;
+function fresh() {
+  seed = 7;
+  S = {
+    t: START, speed: 60, playing: true,
+    env: { ta: 27, td: 14, tg: 27.5 },
+    soc: 0.9,
+    dev: { on: true, cold: false, seq: 7200, seqRecovered: true, rtcLost: false, rtcBase: 0, sysValid: true, bootT: 0, offUntil: 0, brown: false },
+    sd: { [STATE]: ['7185'] },
+    srv: { seen: new Set(), rows: [], reqs: [], lastSeen: 0, lastVbat: NaN, lastAnswer: '--' },
+    serial: [], trace: [], ups: [], wakes: [], events: [], lastWake: null, cur: null,
+    file: OUTBOX
+  };
+}
+
+// ============================================================== kitchen environment
+function stoveAt(t) {
+  if (F.stove !== 'auto') return +F.stove;
+  const d = local(t), dow = d.getUTCDay(), h = d.getUTCHours() + d.getUTCMinutes() / 60;
+  if (dow === 0) return 0.03;                                 // Sunday: site's off day
+  const segs = [[6.5,0.02],[9,0.15],[11.5,0.5],[14.5,1],[16.5,0.35],[18,0.7],[24,0.05]];
+  let s = 0.02; for (const [end, v] of segs) { if (h < end) { s = v; break; } }
+  return s * (0.9 + 0.2 * Math.sin(t / 900));
+}
+function stepEnv(t) {
+  const d = local(t), h = d.getUTCHours() + d.getUTCMinutes() / 60;
+  const day = Math.floor((t + IST) / 86400), dv = Math.sin(day * 12.9898) * 1.2;
+  const s = stoveAt(t), fan = F.fan ? 0.7 : 1;
+  const out = 27 + dv + 6 * Math.sin(2 * Math.PI * (h - 9) / 24);
+  const taEq = out + 1.5 + 7 * s * fan, tdEq = 13 + 4 * s, tgEq = taEq + 0.8 + 10 * s * fan;
+  const E = S.env;
+  E.ta += (taEq - E.ta) * (1 - Math.exp(-1 / 20));
+  E.td += (tdEq - E.td) * (1 - Math.exp(-1 / 15));
+  E.tg += (tgEq - E.tg) * (1 - Math.exp(-1 / 6));             // 50 mm globe settles in ~5–10 min
+  E.stove = s;
+}
+
+// ============================================================== SD card
+const sdAppend = (f, line) => (S.sd[f] = S.sd[f] || []).push(line);
+const sdNum = f => S.sd[f] && S.sd[f].length ? parseInt(S.sd[f][0], 10) : null;
+const sdWrite = (f, v) => { S.sd[f] = [String(v)]; };
+const bytes = arr => arr.reduce((a, l) => a + l.length + 1, 0);
+const dailyName = e => { const s = iso(e); return `/${s.slice(0,4)}${s.slice(5,7)}${s.slice(8,10)}.csv`; };
+
+// ============================================================== serial
+function serial(text, cls = '') { S.serial.push([text, cls]); if (S.serial.length > 220) S.serial.splice(0, S.serial.length - 220); }
+
+// ============================================================== server (api.py)
+function serverPost(rows, t) {
+  const r = { t, n: rows.length };
+  if (F.srv === 'down') { r.code = 503; r.body = 'Service Unavailable'; }
+  else if (F.srv === 'token') { r.code = 403; r.body = '{"detail":"unknown device or bad token"}'; }
+  else {
+    let acc = 0, dup = 0, rej = 0, last = null;
+    for (const line of rows) {
+      const p = line.split(',');
+      const ts = Date.parse(p[2]) / 1000;
+      if (p.length !== 8 || p[0] !== DEVICE || !(ts >= EARLIEST) || ts > t + 300) { rej++; continue; }
+      if (S.srv.seen.has(ts)) { dup++; continue; }
+      S.srv.seen.add(ts); acc++;
+      const num = x => x === 'nan' ? NaN : +x;
+      S.srv.rows.push({ ts, ta: num(p[3]), rh: num(p[4]), tg: num(p[5]), vbat: num(p[6]) });
+      last = last == null || ts > last ? ts : last;
+      S.srv.lastVbat = num(p[6]);
+    }
+    S.srv.lastSeen = t;
+    r.body = JSON.stringify({ accepted: acc, duplicates: dup, rejected: rej, last_ts: last ? iso(last) : null });
+    r.code = F.srv === 'lost' ? -11 : 200;                    // 'lost': stored, but the answer never reaches the logger
+    if (F.srv === 'lost') r.note = 'stored, reply lost on the way back';
+  }
+  S.srv.reqs.unshift(r); S.srv.reqs.length = Math.min(S.srv.reqs.length, 12);
+  S.srv.lastAnswer = r.code > 0 ? `HTTP ${r.code} at ${hm(t)}` : `timeout at ${hm(t)}`;
+  return r;
+}
+
+// ============================================================== firmware: one wake (main.cpp setup())
+function readClock(t) {
+  const D = S.dev;
+  if (!D.rtcLost) { D.sysValid = true; return [t, true]; }
+  if (D.sysValid) return [t, true];
+  return [t - D.bootT, false];                                // ESP clock counts from 1970 after a power-on
+}
+function wake(t) {
+  const D = S.dev, ph = [];
+  const P = (k, name, ms, mA, bus, note = '', skip = false) => ph.push({ k, name, ms, mA, bus, note, skip });
+  if (D.cold) {
+    D.cold = false;
+    serial(`Simmmer logger ${FW}  device ${DEVICE}`, 'boot');
+    serial('storage ok, upload to https://api.example.org/v1/readings', 'boot');
+    serial(`SHT31 ${F.sht ? 'ok' : 'MISSING'}, DS18B20 ${F.globe ? 1 : 0} found, DS3231 ${D.rtcLost ? 'lost time' : 'ok'}`, 'boot');
+  }
+  P('wake', 'Wake from deep sleep (timer)', 120, 40, null);
+  P('conv', 'Start globe conversion (DS18B20, 12-bit)', 5, 42, '1w');
+  P('sht', 'Read air temperature and humidity (SHT31)', 30, 45, 'i2c', F.sht ? '' : 'no answer');
+  if (!D.seqRecovered) { const s = sdNum(STATE); if (s != null) D.seq = s + UPLOAD_EVERY; D.seqRecovered = true; }
+  let [epoch, ok] = readClock(t);
+  P('rtc', 'Read the clock (DS3231)', 5, 45, 'i2c', D.rtcLost ? 'lost time' : '');
+  P('wait', 'Wait for the globe conversion', 600, 30, null);
+  const E = S.env;
+  const ta = F.sht ? E.ta + 0.1 + gauss() * 0.1 : NaN;
+  const rh = F.sht ? rhFrom(E.ta, E.td) + gauss() * 1.0 : NaN;
+  const tg = F.globe ? E.tg + gauss() * 0.15 : -127;
+  P('globe', 'Read globe temperature', 15, 45, '1w', F.globe ? '' : 'not found: -127 → nan');
+  const vbat = cellV(S.soc);
+  P('adc', 'Read battery voltage (GPIO34)', 2, 45, 'adc');
+  const canUp = vbat >= WIFI_MIN_VBAT;
+  const connect = canUp && shouldConnect(D.seq, UPLOAD_EVERY, ok);
+  let wifiUp = false;
+  const wifi = () => { if (F.wifi) { P('wifi', 'Connect to Wi-Fi', 2400, 150, 'rf'); return true; } P('wifi', 'Connect to Wi-Fi', 10000, 120, 'rf', 'no network: 10 s timeout'); return false; };
+  const ntp = () => { P('ntp', 'NTP time check', 350, 130, 'rf'); D.sysValid = true; if (D.rtcLost) { D.rtcLost = false; serial('clock: set by NTP, DS3231 corrected', 'ok'); } return true; };
+  if (connect && !ok) { wifiUp = wifi(); if (wifiUp && ntp()) [epoch, ok] = readClock(t); }
+  const row = formatRow({ dev: DEVICE, seq: D.seq, epoch, ta, rh, tg, vbat, fw: FW });
+  serial(row, 'row');
+  if (ok) { sdAppend(dailyName(epoch), row); sdAppend(OUTBOX, row); }
+  else sdAppend(UNSYNCED, row);
+  P('sd', ok ? 'Write row to SD: daily file + upload queue' : 'Write row to /unsynced.csv (clock not set)', 40, 75, 'spi');
+  let up = null;
+  if (connect) {
+    if (!wifiUp) wifiUp = wifi();
+    if (wifiUp) { if (ntp()) [epoch, ok] = readClock(t); if (ok) up = uploadOutbox(t, P); }
+    else serial('wifi: not connected; rows stay queued', 'warn');
+    sdWrite(STATE, D.seq);
+    S.ups.push({ t, ok: !!(up && up.done), fail: !wifiUp || (up && up.fail), n: up ? up.sent : 0 });
+  } else {
+    const why = !canUp ? 'battery below 3.45 V: logging only' : `not this wake (every ${UPLOAD_EVERY}th)`;
+    P('wifi', 'Wi-Fi upload', 0, 0, 'rf', why, true);
+  }
+  P('sleep', ok ? 'Save, Wi-Fi off, sleep to the next whole minute' : 'Save, sleep 60 s (no clock to align to)', 20, 40, null);
+  D.seq++;
+  const ms = ph.reduce((a, p) => a + p.ms, 0);
+  const mAs = ph.reduce((a, p) => a + p.ms / 1000 * p.mA, 0) + Math.max(0, 60 - ms / 1000) * SLEEP_MA;
+  S.lastWake = { t, ph, ms, connect, row };
+  S.wakes.push({ t, mAs }); if (S.wakes.length > 1500) S.wakes.splice(0, 300);
+  S.trace.push({ t, ta, rh, tg: tg === -127 ? NaN : tg, w: wbgtOf(ta, rh, tg === -127 ? NaN : tg), ok });
+  return mAs;
+}
+function uploadOutbox(t, P) {
+  const ob = S.sd[OUTBOX];
+  if (!ob) return { done: true, sent: 0 };
+  let pos = sdNum(POS) || 0;
+  if (pos > ob.length) pos = 0;
+  let sent = 0, first = true;
+  for (let i = 0; i < MAX_CHUNKS; i++) {
+    const rows = ob.slice(pos, pos + CHUNK_ROWS);
+    if (!rows.length) { delete S.sd[OUTBOX]; delete S.sd[POS]; serial(`upload: queue empty, ${sent} rows sent`, 'ok'); return { done: true, sent }; }
+    const r = serverPost(rows, t);
+    const dur = F.srv === 'lost' ? 15000 : F.srv === 'ok' ? (first ? 1500 : 700) : 600;
+    P('post', `Upload ${rows.length} rows (HTTPS POST)`, dur, 150, 'rf', r.code > 0 ? `HTTP ${r.code}` : 'reply lost: 15 s timeout');
+    first = false;
+    if (r.code > 0 && (r.code < 200 || r.code >= 300)) serial(`upload: HTTP ${r.code} ${r.body}`, 'err');
+    const a = classify(r.code);
+    if (a !== 'advance') { serial(`upload: ${a} (code ${r.code}), ${rows.length} rows kept for later`, 'warn'); return { fail: true, sent }; }
+    pos += rows.length; sdWrite(POS, pos); sent += rows.length;
+  }
+  serial(`upload: ${sent} rows sent, more waiting for the next cycle`, 'ok');
+  return { done: false, sent };
+}
+
+// ============================================================== power
+function powerOff(t, minutes, why) {
+  const D = S.dev;
+  D.on = false; D.offUntil = minutes ? t + minutes * 60 : Infinity; D.why = why;
+  S.ups.push({ t, fail: true, n: 0, off: true });
+}
+function powerOn(t) {
+  const D = S.dev;
+  D.on = true; D.cold = true; D.brown = false;
+  D.seq = 0; D.seqRecovered = false; D.sysValid = false; D.bootT = t;
+  if (!F.coin) D.rtcLost = true;
+  serial('', '');
+}
+function minute(t) {
+  stepEnv(t);
+  for (const e of S.events.filter(e => e.at <= t)) e.fn(t);
+  S.events = S.events.filter(e => e.at > t);
+  const D = S.dev;
+  if (!D.on && t >= D.offUntil) powerOn(t);
+  if (!D.on) { S.trace.push({ t, off: true }); S.wakes.push({ t, mAs: 0 }); return; }
+  const mAs = wake(t);
+  if (F.pow === 'bat') {
+    S.soc = Math.max(0, S.soc - mAs / 3600 / CELL_MAH);
+    if (cellV(S.soc) < 3.2) { powerOff(t, 0, 'cell flat: regulator dropped out'); D.brown = true; serial('', ''); }
+  } else S.soc = Math.min(1, S.soc + 0.004);
+  if (S.trace.length > 3000) S.trace.splice(0, 600);
+  if (S.ups.length > 400) S.ups.splice(0, 100);
+}
+function advanceTo(target) {
+  let m = Math.floor(S.t / 60) * 60 + 60;
+  while (m <= target) { minute(m); m += 60; }
+  S.t = target;
+}
+
+// ============================================================== scenarios
+const later = (mins, fn) => S.events.push({ at: Math.floor(S.t / 60) * 60 + mins * 60, fn });
+function setF(k, v) { F[k] = v; syncControls(); }
+function nextLocal(h, m) { const d = local(S.t); let t = Math.floor(S.t) - (d.getUTCHours() * 3600 + d.getUTCMinutes() * 60 + d.getUTCSeconds()) + h * 3600 + m * 60; if (t <= S.t) t += 86400; return t; }
+const SC = {
+  normal: () => { Object.assign(F, { wifi: true, srv: 'ok', globe: true, sht: true, coin: true, pow: 'usb', fan: false, stove: 'auto' }); },
+  rush: () => { SC.normal(); advanceTo(nextLocal(11, 50)); },
+  wifi: () => { setF('wifi', false); later(180, () => setF('wifi', true)); },
+  server: () => { setF('srv', 'down'); later(60, () => setF('srv', 'ok')); },
+  token: () => { setF('srv', 'token'); },
+  coin: () => { setF('coin', false); setF('wifi', false); powerOff(S.t, 20, 'power cut'); later(31, () => setF('wifi', true)); },   // site-wide cut: the router needs ~10 min after power returns
+  probe: () => { setF('globe', false); later(45, () => setF('globe', true)); },
+  flat: () => { setF('pow', 'bat'); S.soc = 0.12; }
+};
+
+// ============================================================== rendering
+const scene = $('#scene');
+function renderTop() {
+  const d = local(S.t);
+  $('#clk').textContent = `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
+  $('#clkd').textContent = `${WEEK[d.getUTCDay()]} ${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${d.getUTCFullYear()} · IST`;
+  const last = S.trace[S.trace.length - 1] || {};
+  const D = S.dev, on = D.on;
+  const w = last.off ? NaN : last.w, lv = levelOf(w);
+  $('#wbgt').textContent = isFinite(w) ? w.toFixed(1) : '--';
+  const chip = $('#lvl'); chip.className = 'chip ' + lv; chip.textContent = last.off ? 'Logger off' : LEVEL_NAME[lv];
+  const unc = isFinite(last.ta) && isFinite(last.tg) ? wbgtOf(last.ta, last.rh, last.tg, 0, 0) : NaN;
+  $('#wbnote').textContent = isFinite(unc) ? `calibrated k = 0.10, c = 0.60 (example values). Uncalibrated it would read ${unc.toFixed(1)} °C, too low.` : 'needs air, humidity and globe readings';
+  $('#vTa').textContent = isFinite(last.ta) ? last.ta.toFixed(1) + ' °C' : 'nan';
+  $('#vRh').textContent = isFinite(last.rh) ? last.rh.toFixed(0) + ' %' : 'nan';
+  $('#vTg').textContent = isFinite(last.tg) ? last.tg.toFixed(1) + ' °C' : 'nan';
+  const sec = S.t % 60, lw = S.lastWake;
+  let fw = 'deep sleep';
+  if (!on) fw = D.brown ? 'off: cell flat' : 'off: no power';
+  else if (lw && S.t - lw.t < lw.ms / 1000) { const p = activePhase(); fw = p ? p.name : 'awake'; }
+  $('#sFw').textContent = fw;
+  $('#sWake').textContent = on ? `in ${Math.ceil(60 - sec)} s, at ${hm(Math.floor(S.t / 60) * 60 + 60)}` : (isFinite(D.offUntil) ? `power back at ${hm(D.offUntil)}` : 'when power returns');
+  const toUp = UPLOAD_EVERY - (D.seq % UPLOAD_EVERY);
+  $('#sUp').textContent = on ? (cellV(S.soc) < WIFI_MIN_VBAT ? 'skipped: battery low' : `in ${toUp} min${D.rtcLost ? ' (clock first)' : ''}`) : '--';
+  const ob = S.sd[OUTBOX] || [], pos = sdNum(POS) || 0;
+  $('#sQ').textContent = `${Math.max(0, ob.length - pos).toLocaleString('en-IN')}${S.sd[UNSYNCED] ? ` + ${S.sd[UNSYNCED].length} unsynced` : ''}`;
+  $('#sClk').textContent = D.rtcLost ? (D.sysValid ? 'set by NTP' : 'LOST: rows not uploadable') : 'synced, UTC';
+  const v = cellV(S.soc);
+  $('#sBat').textContent = F.pow === 'usb' ? `${v.toFixed(2)} V, on USB` : `${v.toFixed(2)} V, ${Math.round(S.soc * 100)}%${v < WIFI_MIN_VBAT ? ', Wi-Fi off' : ''}`;
+  $('#sSeq').textContent = D.seq.toLocaleString('en-IN');
+  $('#sSrv').textContent = S.srv.lastAnswer;
+  // scene
+  const E = S.env, s = E.stove || 0;
+  scene.querySelectorAll('.fl').forEach((f, i) => { const k = Math.max(0.05, s * (0.85 + 0.15 * Math.sin(S.t / 3 + i))); f.setAttribute('transform', `translate(${f.getBBox().x + 8} 196) scale(1 ${k.toFixed(2)}) translate(${-(f.getBBox().x + 8)} -196)`); f.style.opacity = s < 0.05 ? 0 : 1; });
+  $('#shimmer').setAttribute('opacity', (s * 0.7).toFixed(2));
+  $('#glow').setAttribute('opacity', on && isFinite(last.tg) ? Math.min(1, Math.max(0, (last.tg - last.ta) / 12)).toFixed(2) : 0);
+  const awake = on && lw && S.t - lw.t < Math.max(0.4, lw.ms / 1000);
+  const rf = awake && (activePhase() || {}).bus === 'rf';
+  $('#led').setAttribute('fill', !on ? '#26313a' : rf ? '#3b8fd9' : awake ? '#57e06b' : '#26313a');
+  $('#arcs').setAttribute('opacity', rf && F.wifi ? 1 : 0);
+  $('#rled').setAttribute('fill', F.wifi ? '#2e9b45' : '#c62828');
+  $('#usb').style.opacity = F.pow === 'usb' ? 1 : 0.15;
+  $('#cglobe').setAttribute('stroke-dasharray', F.globe ? '' : '4 6');
+  $('#csht').setAttribute('stroke-dasharray', F.sht ? '' : '4 6');
+  $('#lGlobe').textContent = on ? `Tg ${isFinite(last.tg) ? last.tg.toFixed(1) + ' °C' : 'nan'}` : 'Tg --';
+  $('#lShield').textContent = on ? `Ta ${isFinite(last.ta) ? last.ta.toFixed(1) : 'nan'} °C · RH ${isFinite(last.rh) ? last.rh.toFixed(0) : 'nan'}%` : 'Ta -- · RH --';
+  $('#lBox').textContent = on ? (awake ? (rf ? 'uploading' : 'awake') : 'asleep') : 'off';
+  $('#lBox2').textContent = `${(ob.length - pos).toLocaleString('en-IN')} rows queued`;
+  renderCircuit(awake);
+}
+function activePhase() {
+  const lw = S.lastWake; if (!lw) return null;
+  let el = (S.t - lw.t) * 1000, acc = 0;
+  for (const p of lw.ph) { if (p.skip) continue; acc += p.ms; if (el < acc) return p; }
+  return null;
+}
+function renderCircuit(awake) {
+  const p = awake ? activePhase() : null, bus = p ? p.bus : null;
+  const map = { i2c: '#wI2c', '1w': '#w1w', spi: '#wSpi', adc: '#wAdc', rf: '#wRf' };
+  for (const [k, sel] of Object.entries(map)) $(sel).classList.toggle('on', bus === k);
+  document.querySelectorAll('.circ .pw').forEach(w => w.classList.toggle('on', awake));
+  $('#wUsb').classList.toggle('on', F.pow === 'usb');
+  $('#pSht').classList.toggle('off', !F.sht);
+  $('#pGlobe').classList.toggle('off', !F.globe);
+  $('#tRtc').textContent = S.dev.rtcLost ? (S.dev.sysValid ? 'clock + CR2032 (dead)' : 'LOST TIME: reads 2000') : `clock + CR2032${F.coin ? '' : ' (dead)'}`;
+  $('#tCell').textContent = `${cellV(S.soc).toFixed(2)} V`;
+  $('#tCpu').textContent = !S.dev.on ? 'no power' : awake ? (bus === 'rf' ? 'Wi-Fi on, ~150 mA' : 'awake, ~45 mA') : 'deep sleep, ~8 mA';
+  $('#tSd').textContent = `16 GB · ${Object.keys(S.sd).length} files`;
+}
+let lastStepsKey = '';
+function renderSteps() {
+  const lw = S.lastWake; if (!lw) return;
+  const act = activePhase(), slow = S.speed <= 10;
+  const key = lw.t + '|' + (slow && act ? act.k + act.name : '') + S.speed;
+  if (key === lastStepsKey) return; lastStepsKey = key;
+  $('#wkTitle').textContent = `Last wake at ${hm(lw.t)}: awake ${(lw.ms / 1000).toFixed(2)} s${lw.connect ? ', with Wi-Fi' : ''}`;
+  $('#steps').innerHTML = lw.ph.map(p => `<li class="${p.skip ? 'skip' : slow && act === p ? 'on' : ''}"><span>${esc(p.name)}${p.note ? ` <span class="small">· ${esc(p.note)}</span>` : ''}</span>${p.bus ? `<span class="bus">${{ i2c: 'I²C', '1w': '1-Wire', spi: 'SPI', adc: 'ADC', rf: 'Wi-Fi' }[p.bus]}</span>` : '<span></span>'}<span class="ms">${p.skip ? '' : p.ms >= 1000 ? (p.ms / 1000).toFixed(1) + ' s' : p.ms + ' ms'}</span></li>`).join('');
+  const tot = lw.ph.reduce((a, p) => a + p.ms, 0), cols = 60, step = Math.max(1, tot / cols);
+  let html = '';
+  for (let i = 0; i < cols; i++) {
+    const at = i * step; let acc = 0, ph = null;
+    for (const p of lw.ph) { if (p.skip) continue; if (at < acc + p.ms) { ph = p; break; } acc += p.ms; }
+    if (!ph) break;
+    html += `<i class="${ph.bus === 'rf' ? 'rf' : ''}" style="height:${(ph.mA / 160 * 100).toFixed(0)}%" title="${esc(ph.name)}: ${ph.mA} mA"></i>`;
+  }
+  $('#cur').innerHTML = html;
+  $('#curnote').textContent = `Current during the last ${(tot / 1000).toFixed(2)} s awake. Red is the CPU and sensors (30–75 mA); blue is Wi-Fi (~150 mA). Then about 8 mA asleep until the next minute.`;
+}
+function renderPower() {
+  const hr = S.wakes.filter(w => w.t > S.t - 3600);
+  if (!hr.length) return;
+  const avg = hr.reduce((a, w) => a + w.mAs, 0) / (hr.length * 60);
+  $('#pAvg').textContent = avg.toFixed(1);
+  $('#pDays').textContent = (CELL_MAH * 0.8 / (avg * 24)).toFixed(1);
+}
+let lastSerial = 0;
+function renderSerial() {
+  const el = $('#serial'), atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 30;
+  el.innerHTML = S.serial.map(([t, c]) => `<span class="${c}">${esc(t)}</span>`).join('\n');
+  if (atEnd || !lastSerial) el.scrollTop = el.scrollHeight;
+  lastSerial = 1;
+}
+function renderFiles() {
+  const names = Object.keys(S.sd).sort((a, b) => (/^\/\d/.test(a) ? 0 : 1) - (/^\/\d/.test(b) ? 0 : 1) || a.localeCompare(b));
+  if (!S.sd[S.file]) S.file = names.find(n => /^\/\d/.test(n)) || names[0];
+  $('#files').innerHTML = names.map(n => `<button data-f="${esc(n)}" aria-pressed="${n === S.file}">${esc(n)} · ${bytes(S.sd[n]).toLocaleString('en-IN')} B</button>`).join('');
+  const f = S.sd[S.file] || [];
+  const box = $('#filebox'); box.textContent = f.slice(-14).join('\n'); box.scrollTop = box.scrollHeight;
+  const info = { [OUTBOX]: 'Upload queue. Rows before the saved position are already delivered; the file is deleted once empty.', [POS]: 'How far the queue has been sent, in rows here (bytes on the real card). Saved only after a 2xx answer.', [STATE]: 'Last saved row counter. After a power loss the counter restarts from here + 15.', [UNSYNCED]: 'Rows logged while the clock was not set. Kept for the record; the server would reject them.' };
+  $('#fileinfo').textContent = info[S.file] || `Permanent daily log (UTC date), ${f.length.toLocaleString('en-IN')} rows. Keep these; they are the record.`;
+}
+function drawTrace() {
+  const svg = $('#trace'), W = svg.clientWidth || 800, H = Math.max(220, Math.min(320, W * 0.32));
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('height', H);
+  const d = local(S.t), dayStart = Math.floor(S.t) - (d.getUTCHours() * 3600 + d.getUTCMinutes() * 60 + d.getUTCSeconds());
+  $('#trTitle').textContent = `${WEEK[d.getUTCDay()]} at the stove`;
+  const pts = S.trace.filter(p => p.t >= dayStart);
+  const L = 36, R = 10, T = 10, B = 26, x = t => L + (t - dayStart) / 86400 * (W - L - R);
+  const lo = 15, hi = 55, y = v => T + (hi - Math.max(lo, Math.min(hi, v))) / (hi - lo) * (H - T - B);
+  let g = `<rect x="${L}" y="${y(hi)}" width="${W - L - R}" height="${y(HIGH) - y(hi)}" fill="var(--high)" opacity=".10"/><rect x="${L}" y="${y(HIGH)}" width="${W - L - R}" height="${y(CAUTION) - y(HIGH)}" fill="var(--caution)" opacity=".16"/>`;
+  for (let v = 20; v <= 50; v += 10) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  for (let h = 0; h <= 24; h += 3) g += `<text x="${x(dayStart + h * 3600)}" y="${H - 8}" text-anchor="middle">${h === 24 ? '' : ampm(h, 0)}</text>`;
+  const line = (key, col, w) => { let s = '', pen = false; for (const p of pts) { const v = p[key]; if (p.off || !isFinite(v)) { pen = false; continue; } s += `${pen ? 'L' : 'M'}${x(p.t).toFixed(1)} ${y(v).toFixed(1)}`; pen = true; } return `<path d="${s}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round"/>`; };
+  g += line('ta', 'var(--blue)', 1.5) + line('tg', '#666', 1.5) + line('w', 'var(--red)', 3);
+  for (const u of S.ups.filter(u => u.t >= dayStart)) g += `<rect x="${x(u.t) - 1.5}" y="${H - B - 8}" width="3" height="8" fill="${u.fail ? 'var(--high)' : 'var(--ok)'}"/>`;
+  const offs = pts.filter(p => p.off); if (offs.length) { for (const p of offs) g += `<rect x="${x(p.t)}" y="${T}" width="${Math.max(1, (W - L - R) / 1440)}" height="${H - T - B}" fill="var(--mute)" opacity=".25"/>`; }
+  g += `<line x1="${x(S.t)}" x2="${x(S.t)}" y1="${T}" y2="${H - B}" stroke="var(--ink)" stroke-dasharray="3 3"/>`;
+  svg.innerHTML = g;
+  const last = pts.filter(p => isFinite(p.w)); const mx = last.reduce((a, p) => p.w > a.w ? p : a, { w: -1 });
+  $('#trSub').textContent = mx.w > 0 ? `What the logger measured, minute by minute. Today's peak so far: ${mx.w.toFixed(1)} °C WBGT at ${hm(mx.t)}.` : 'What the logger measured, minute by minute.';
+}
+function hourly() {
+  const d = local(S.t), dayStart = Math.floor(S.t) - (d.getUTCHours() * 3600 + d.getUTCMinutes() * 60 + d.getUTCSeconds());
+  const hrs = [];
+  for (let h = 9; h < 18; h++) {
+    const a = dayStart + h * 3600, b = a + 3600;
+    const rs = S.srv.rows.filter(r => r.ts >= a && r.ts < b).map(r => wbgtOf(r.ta, r.rh, r.tg)).filter(isFinite);
+    const mean = rs.length ? rs.reduce((x, y) => x + y, 0) / rs.length : NaN;
+    hrs.push({ h, n: rs.length, w: mean, ok: rs.length >= 45, future: a > S.t, running: S.t >= a && S.t < b });
+  }
+  return hrs;
+}
+function renderServer() {
+  const hrs = hourly();
+  $('#hours').innerHTML = hrs.map(r => {
+    const lv = r.ok ? levelOf(r.w) : 'sparse', pct = isFinite(r.w) ? Math.max(4, Math.min(100, (r.w - 15) / 25 * 100)) : 0;
+    const lab = r.future ? 'later' : !r.n ? 'no rows' : r.ok ? `${r.w.toFixed(1)} °C` : `${r.n}/45 min${r.running ? ', so far' : ''}`;
+    return `<div><span>${ampm(r.h, 0)}</span><span class="track"><span class="fill ${lv}" style="width:${r.ok ? pct : r.n / 60 * 100}%"></span></span><span>${lab}</span></div>`;
+  }).join('');
+  $('#reqs').innerHTML = S.srv.reqs.slice(0, 6).map(r => `<div><span>${hm(r.t)}</span><span><b>${r.code > 0 ? 'HTTP ' + r.code : 'timeout'}</b> · ${r.n} rows${r.note ? ' · ' + esc(r.note) : ''}<br><code>${esc(r.body)}</code></span></div>`).join('') || '<div><span></span><span class="mute">No uploads yet today.</span></div>';
+  const al = [];
+  const silent = (S.t - S.srv.lastSeen) / 3600;
+  if (silent > 3) al.push(['bad', `SIM-07 silent for ${silent.toFixed(1)} h. Check power and Wi-Fi at Kitchen K-01.`]);
+  if (isFinite(S.srv.lastVbat) && S.srv.lastVbat < 3.5 && S.srv.lastVbat > 1) al.push(['bad', `SIM-07 battery ${S.srv.lastVbat.toFixed(2)} V: swap the cell at the next visit.`]);
+  const sp = hrs.filter(h => !h.future && !h.running && h.n && !h.ok).length; if (sp) al.push(['', `${sp} shift hour${sp > 1 ? 's' : ''} with fewer than 45 good minutes today: not used for learning.`]);
+  const rec = S.srv.rows.slice(-30); if (rec.length >= 20 && rec.every(r => !isFinite(r.tg))) al.push(['', 'Globe readings missing in recent rows: probe loose or broken?']);
+  if (!al.length) al.push(['fine', `All good. Last upload ${S.srv.lastSeen ? hm(S.srv.lastSeen) : '--'}, ${S.srv.rows.length.toLocaleString('en-IN')} rows stored.`]);
+  $('#alerts').innerHTML = al.map(([c, t]) => `<li class="${c}">${esc(t)}</li>`).join('');
+  // plan (plan.py rules on received hours)
+  const ok = hrs.filter(h => h.ok);
+  const d = local(S.t), tomorrow = WEEK[(d.getUTCDay() + 1) % 7];
+  let txt = `Heat plan for tomorrow (${tomorrow})\nKitchen K-01\n\n`;
+  if (!ok.length) txt += 'Waiting for enough shift hours from the logger.';
+  else {
+    const order = ['normal', 'caution', 'high'], lv = hrs.map(h => h.ok ? levelOf(h.w) : 'normal');
+    const top = lv.reduce((a, b) => order.indexOf(b) > order.indexOf(a) ? b : a, 'normal');
+    const lines = []; let head;
+    if (top === 'normal') head = 'Normal heat all shift';
+    else {
+      let best = null, cs = null;
+      [...lv, 'x'].forEach((l, i) => { if (l === top && cs == null) cs = i; if (l !== top && cs != null) { if (!best || i - cs > best[1] - best[0] + 1) best = [cs, i - 1]; cs = null; } });
+      const s0 = ampm(hrs[best[0]].h, 0), s1 = ampm(hrs[best[1]].h + 1, 0);
+      head = `${top === 'high' ? 'High heat' : 'Caution'}, ${s0}–${s1}`;
+      if (best[0] > 0) lines.push(`Heavy work before ${s0}`);
+      lines.push(top === 'high' ? `${s0}–${s1}: 10 minutes of rest every hour` : `${s0}–${s1}: short rest breaks in the shade`);
+    }
+    lines.push('Keep cool drinking water within reach');
+    const pk = ok.reduce((a, h) => h.w > a.w ? h : a);
+    txt += `${head}\nHottest: about ${Math.round(pk.w)} °C WBGT around ${ampm(pk.h, 0)}\n\n${lines.map(l => '• ' + l).join('\n')}\n\nCan you follow this plan? Reply 1 = OK, will do · 2 = Not possible\n\nForecast for this workplace by Simmmer. Levels are screening values; source on the scoreboard.`;
+  }
+  $('#plan').textContent = txt;
+  const last = S.trace[S.trace.length - 1] || {}, cur = levelOf(last.off ? NaN : last.w);
+  document.querySelectorAll('#board div').forEach(b => b.classList.toggle('cur', b.dataset.l === cur));
+}
+
+// ============================================================== static tables
+const BOM = [
+  ['ESP32 DevKit V1', 'Reads sensors, logs, uploads over Wi-Fi', 375],
+  ['SHT31-D module', 'Air temperature and humidity, inside the shield', 399],
+  ['DS18B20 waterproof probe', 'Temperature at the globe centre', 59],
+  ['50 mm hollow steel ball, matte black', 'The black globe', 478],
+  ['microSD module + 16 GB card', 'Daily log and upload queue', 548],
+  ['18650 cell + holder + TP4056', 'Power when there is no socket', 214],
+  ['DS3231 clock module', 'Time stamp for each row', 164],
+  ['IP65 ABS box', 'Keeps electronics dry', 110],
+  ['DIY radiation shield', 'Shades the air sensor', 327],
+  ['Wires, perfboard, cable glands', 'Assembly', 86]
+];
+$('#bom').innerHTML = BOM.map(([a, b, c]) => `<tr><td>${a}</td><td>${b}</td><td class="n">${c.toLocaleString('en-IN')}</td></tr>`).join('');
+$('#fixes').innerHTML = ['3.3 V LDO rated ≥500 mA, with 1000 µF + 10 µF: Wi-Fi bursts would brown out the DevKit regulator', '3.3 V microSD adapter with no on-board regulator', '4.7 kΩ pull-up on the DS18B20 data line', '100k/100k divider into GPIO34 for battery voltage', 'TP4056 with protection (DW01 + 8205)', 'CR2032 in the DS3231, so time survives a power cut', 'Slide switch to cut the cell before USB flashing'].map(t => `<li>${t}</li>`).join('');
+$('#acc').innerHTML = [['Air temperature', '±1 °C'], ['Humidity', '±5% RH'], ['Globe temperature', '±2 °C'], ['Natural wet-bulb (estimated)', '±1 °C'], ['WBGT (result)', '±2 °C']].map(([a, b]) => `<tr><td>${a}</td><td class="n">${b}</td></tr>`).join('');
+
+// ============================================================== controls
+const ctl = { fWifi: ['wifi', v => v === 'on', v => v ? 'on' : 'off'], fSrv: ['srv', v => v, v => v], fGlobe: ['globe', v => v === 'on', v => v ? 'on' : 'off'], fSht: ['sht', v => v === 'on', v => v ? 'on' : 'off'], fCoin: ['coin', v => v === 'on', v => v ? 'on' : 'off'], fPow: ['pow', v => v, v => v], fFan: ['fan', v => v === 'on', v => v ? 'on' : 'off'], fStove: ['stove', v => v, v => String(v)] };
+function syncControls() {
+  for (const [id, [k, , out]] of Object.entries(ctl)) $('#' + id).value = out(F[k]);
+  $('#play').textContent = S.playing ? 'Pause' : 'Play';
+  $('#play').setAttribute('aria-pressed', String(!S.playing));
+  document.querySelectorAll('[data-sp]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.sp === S.speed)));
+  const notes = { 1: '1×: real time, one row a minute', 10: '10×: a minute every 6 s', 60: '60×: one logger minute per second', 300: '300×: an hour in 12 s', 1800: '1800×: a shift in 18 s' };
+  $('#spnote').textContent = notes[S.speed];
+  $('#swap').disabled = F.pow !== 'bat';
+  $('#cut').disabled = !S.dev.on;
+  save();
+}
+for (const [id, [k, inp]] of Object.entries(ctl)) $('#' + id).addEventListener('change', e => { F[k] = inp(e.target.value); if (k === 'pow' && F.pow === 'usb' && S.dev.brown) S.dev.offUntil = S.t; syncControls(); redraw(); });
+$('#play').addEventListener('click', () => { S.playing = !S.playing; syncControls(); });
+document.querySelectorAll('[data-sp]').forEach(b => b.addEventListener('click', () => { S.speed = +b.dataset.sp; syncControls(); }));
+$('#skipup').addEventListener('click', () => { const D = S.dev; const n = D.on ? (UPLOAD_EVERY - D.seq % UPLOAD_EVERY) % UPLOAD_EVERY : 0; advanceTo(Math.floor(S.t / 60) * 60 + (D.on ? n + 1 : UPLOAD_EVERY) * 60 + 0.4); S.speed = Math.min(S.speed, 10); syncControls(); redraw(); });
+$('#cut').addEventListener('click', () => { powerOff(S.t, 20, 'power cut'); syncControls(); redraw(); });
+$('#swap').addEventListener('click', () => { S.soc = 1; if (S.dev.brown) S.dev.offUntil = S.t; syncControls(); redraw(); });
+document.querySelectorAll('[data-sc]').forEach(b => b.addEventListener('click', () => { SC[b.dataset.sc](); S.playing = true; if (S.speed > 300) S.speed = 300; if (b.dataset.sc === 'rush') S.speed = 60; syncControls(); redraw(); }));
+$('#files').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { S.file = b.dataset.f; renderFiles(); } });
+
+// ============================================================== loop
+function redraw() { renderTop(); renderSteps(); renderPower(); renderSerial(); renderFiles(); drawTrace(); renderServer(); }
+let prev = performance.now(), slowAcc = 0, lastMin = 0;
+function frame(now) {
+  const dt = Math.min(0.25, (now - prev) / 1000); prev = now;
+  if (S.playing) advanceTo(S.t + dt * S.speed);
+  renderTop(); renderSteps();
+  const m = Math.floor(S.t / 60);
+  slowAcc += dt;
+  if (m !== lastMin && slowAcc > 0.25) { lastMin = m; slowAcc = 0; renderPower(); renderSerial(); renderFiles(); drawTrace(); renderServer(); }
+  requestAnimationFrame(frame);
+}
+const traceObs = new ResizeObserver(() => drawTrace());
+
+// ============================================================== saved settings (survive a page update)
+function save() { try { window.claude?.hot?.snapshot?.(() => ({ F, speed: S.speed, playing: S.playing })); } catch (e) {} }
+function start(data) {
+  fresh();
+  if (data && data.F) Object.assign(F, data.F);
+  if (data && data.speed) S.speed = data.speed;
+  if (data && data.playing === false) S.playing = false;
+  advanceTo(OPEN);
+  syncControls(); redraw();
+  traceObs.observe($('#trace'));
+  requestAnimationFrame(frame);
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

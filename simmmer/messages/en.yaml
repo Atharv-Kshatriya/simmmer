@@ -1,0 +1,17 @@
+# Message text for the shift-setter. One file per language (gu.yaml, hi.yaml, bho.yaml, ...).
+# Plan lines are codes; each language renders them here. Keep wording short and reviewed.
+title: "Heat plan for tomorrow ({weekday})"
+site: "{alias}"
+level:
+  normal: "Normal heat all shift"
+  caution: "Caution, {start}–{end}"
+  high: "High heat, {start}–{end}"
+lines:
+  heavy_before: "Heavy work before {start}"
+  rest_high: "{start}–{end}: 10 minutes of rest every hour"
+  rest_caution: "{start}–{end}: short rest breaks in the shade"
+  water: "Keep cool drinking water within reach"
+hottest: "Hottest: about {hottest} °C WBGT around {hottest_time}"
+ask: "Can you follow this plan? Reply 1 = OK, will do · 2 = Not possible"
+footer: "Forecast for this workplace by Simmmer. Levels are screening values; source on the scoreboard."
+weekdays: [Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday]

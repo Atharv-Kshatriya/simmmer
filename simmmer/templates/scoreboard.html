@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simmmer scoreboard: forecast vs measured</title>
+<style>
+  :root { --ink:#1d1d1f; --muted:#6b6b70; --line:#e3e3e6; --bg:#fafaf8; --site:#c2410c; --pub:#2563eb; --hi:#b91c1c; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width: 1040px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  h2 { font-size: 19px; margin: 36px 0 8px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .banner { background:#fff7ed; border:1px solid #fed7aa; padding:10px 14px; border-radius:8px; margin:16px 0; }
+  .cards { display:grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap:12px; margin: 12px 0; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+  .card .k { color:var(--muted); font-size:13px; }
+  .card .v { font-size:22px; font-variant-numeric: tabular-nums; }
+  table { width:100%; border-collapse: collapse; background:#fff; border:1px solid var(--line); border-radius:10px; overflow:hidden; font-variant-numeric: tabular-nums; }
+  th, td { padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); background:#f4f4f2; }
+  tr.hidden td { background: #f7f7ff; }
+  .site { color: var(--site); font-weight: 600; }
+  .pub { color: var(--pub); }
+  .yes { color: var(--hi); font-weight: 600; }
+  .methods { background:#fff; border:1px solid var(--line); border-radius:10px; padding: 4px 18px; margin-top: 36px; }
+  .methods li { margin: 6px 0; }
+  .scroll { overflow-x:auto; }
+  footer { color: var(--muted); font-size: 13px; margin-top: 28px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Simmmer scoreboard</h1>
+  <p class="sub">Every site forecast is published next to what the logger measured, and next to the public forecast. Site level only, no names. Updated {{ generated }}.</p>
+  {% if synthetic %}
+  <div class="banner"><strong>Synthetic demo data.</strong> These numbers come from the simulator, not from a real workplace. They test the software only.</div>
+  {% endif %}
+
+  {% for s in sites %}
+  <h2>{{ s.alias }} <span class="sub">· {{ s.site_type }} · {{ s.city }}</span></h2>
+  <div class="cards">
+    {% for ph in s.phases %}
+    <div class="card">
+      <div class="k">{{ "Logger data hidden from model" if ph.logger_hidden else "Logger data used" }} · {{ ph.days }} days · 1 day ahead</div>
+      <div class="v"><span class="site">{{ "%.2f"|format(ph.mae_site) }}</span> vs <span class="pub">{{ "%.2f"|format(ph.mae_public) }}</span> °C</div>
+      <div class="k">mean error of shift max WBGT: site forecast vs public forecast</div>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="scroll">
+  <table>
+    <thead><tr>
+      <th>Day</th><th>Site forecast P50</th><th>P80</th><th>Measured</th><th>Public forecast</th>
+      <th>Site error</th><th>Public error</th><th>High heat forecast</th><th>High heat measured</th><th>Phase</th>
+    </tr></thead>
+    <tbody>
+    {% for r in s.rows %}
+      <tr class="{{ 'hidden' if r.logger_hidden else '' }}">
+        <td>{{ r.day }}</td>
+        <td class="site">{{ "%.1f"|format(r.fc_p50_max) }}</td>
+        <td>{{ "%.1f"|format(r.fc_p80_max) }}</td>
+        <td><strong>{{ "%.1f"|format(r.obs_max) }}</strong></td>
+        <td class="pub">{{ "%.1f"|format(r.public_max) }}</td>
+        <td>{{ "%.1f"|format(r.abs_err) }}</td>
+        <td>{{ "%.1f"|format(r.public_abs_err) }}</td>
+        <td class="{{ 'yes' if r.high_fc else '' }}">{{ "yes" if r.high_fc else "no" }}</td>
+        <td class="{{ 'yes' if r.high_obs else '' }}">{{ "yes" if r.high_obs else "no" }}</td>
+        <td>{{ "hidden" if r.logger_hidden else "seen" }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endfor %}
+
+  <section class="methods">
+    <h2>How to read this</h2>
+    <ul>
+      <li><strong>Measured</strong>: the highest hourly WBGT estimate during the shift, from the logger at the workplace (air temperature, humidity, 50 mm black globe). WBGT = 0.7·natural wet-bulb + 0.3·globe (indoors). The natural wet-bulb is <em>estimated</em>, not measured; its calibration error is published separately.</li>
+      <li><strong>Site forecast</strong>: the public ICON forecast{{ " (corrected)" if corrected else "" }} plus this site's learned offset, issued the evening before. P80 is the peak-safe value used to set heat levels.</li>
+      <li><strong>Public forecast</strong>: the uncorrected ICON forecast converted to WBGT with no radiant heat. That is the best a shift-setter could get from public data alone.</li>
+      <li><strong>Phase "hidden"</strong>: the model stopped learning from this logger (the "weeks, not forever" test), but the logger kept measuring so the forecast can still be checked.</li>
+      <li><strong>High heat</strong>: WBGT ≥ {{ high }} °C. {{ threshold_source }}</li>
+    </ul>
+  </section>
+  <footer>Simmmer · Team SunriseCollector · GSC 2026–27</footer>
+</main>
+</body>
+</html>

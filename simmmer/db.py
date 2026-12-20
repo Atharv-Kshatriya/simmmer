@@ -1,0 +1,218 @@
+"""Database schema and helpers (SQLAlchemy Core).
+
+Conventions
+-----------
+* Every timestamp column holds a **naive UTC** datetime. Convert at the edges with
+  :func:`to_utc_naive` / :func:`utc_index`.
+* Works on SQLite (development, tests) and PostgreSQL (production).
+* The only personal data (shift-setter phone numbers) will live in a separate, encrypted
+  ``contact`` table added with the messaging slice. Nothing here identifies a person.
+"""
+from __future__ import annotations
+
+import datetime as dt
+from typing import Iterable, Mapping, Sequence
+
+import pandas as pd
+import sqlalchemy as sa
+from sqlalchemy.engine import Connection, Engine
+
+metadata = sa.MetaData()
+
+device = sa.Table(
+    "device", metadata,
+    sa.Column("device_id", sa.String, primary_key=True),
+    sa.Column("token_hash", sa.String, nullable=False),
+    sa.Column("fw", sa.String),
+    # {"k": .., "c": .., "bias": ..} from the co-location week
+    sa.Column("calibration", sa.JSON, nullable=False, default=dict),
+)
+
+site = sa.Table(
+    "site", metadata,
+    sa.Column("site_id", sa.String, primary_key=True),
+    sa.Column("alias", sa.String, nullable=False),          # public name, e.g. "Kitchen K-03"
+    sa.Column("city", sa.String, nullable=False),
+    sa.Column("site_type", sa.String, nullable=False),      # kitchen | bakery | laundry | workshop | construction
+    sa.Column("indoor", sa.Boolean, nullable=False, default=True),
+    sa.Column("lat", sa.Float, nullable=False),
+    sa.Column("lon", sa.Float, nullable=False),
+    sa.Column("language", sa.String, nullable=False, default="en"),
+    sa.Column("shift_start", sa.String, nullable=False),    # "09:00" local
+    sa.Column("shift_end", sa.String, nullable=False),      # "18:00" local
+    sa.Column("off_days", sa.String, nullable=False, default=""),  # "6" or "5,6" (0 = Monday)
+    sa.Column("threshold_profile", sa.String, nullable=False, default="screening_v0"),
+)
+
+deployment = sa.Table(
+    "deployment", metadata,
+    sa.Column("id", sa.Integer, primary_key=True, autoincrement=True),
+    sa.Column("device_id", sa.String, sa.ForeignKey("device.device_id"), nullable=False),
+    sa.Column("site_id", sa.String, sa.ForeignKey("site.site_id"), nullable=False),
+    sa.Column("start_ts", sa.DateTime, nullable=False),
+    sa.Column("end_ts", sa.DateTime),
+    sa.Column("height_m", sa.Float),
+    # "Weeks, not forever": after this time the model stops learning from the logger,
+    # but readings are still recorded and scored.
+    sa.Column("hide_after", sa.DateTime),
+    sa.Column("photo_ref", sa.String),
+)
+
+reading_raw = sa.Table(
+    "reading_raw", metadata,
+    sa.Column("device_id", sa.String, sa.ForeignKey("device.device_id"), primary_key=True),
+    sa.Column("ts_utc", sa.DateTime, primary_key=True),
+    sa.Column("seq", sa.Integer),
+    sa.Column("ta", sa.Float),
+    sa.Column("rh", sa.Float),
+    sa.Column("tg", sa.Float),
+    sa.Column("vbat", sa.Float),
+    sa.Column("fw", sa.String),
+    sa.Column("received_at", sa.DateTime),
+)
+
+reading_hourly = sa.Table(
+    "reading_hourly", metadata,
+    sa.Column("site_id", sa.String, sa.ForeignKey("site.site_id"), primary_key=True),
+    sa.Column("hour_ts", sa.DateTime, primary_key=True),
+    sa.Column("ta", sa.Float), sa.Column("rh", sa.Float),
+    sa.Column("tg", sa.Float), sa.Column("tg_max", sa.Float),
+    sa.Column("tpwb", sa.Float), sa.Column("tnwb", sa.Float),
+    sa.Column("wbgt", sa.Float), sa.Column("wbgt_max", sa.Float),
+    sa.Column("n", sa.Integer), sa.Column("qc", sa.String),
+)
+
+area_forecast = sa.Table(
+    "area_forecast", metadata,
+    sa.Column("site_id", sa.String, sa.ForeignKey("site.site_id"), primary_key=True),
+    sa.Column("run_ts", sa.DateTime, primary_key=True),     # fetch/issue time of the forecast
+    sa.Column("valid_ts", sa.DateTime, primary_key=True),
+    sa.Column("model", sa.String),
+    sa.Column("t", sa.Float), sa.Column("td", sa.Float), sa.Column("rh", sa.Float),
+    sa.Column("wind", sa.Float), sa.Column("swrad", sa.Float), sa.Column("cloud", sa.Float),
+    sa.Column("t_corr", sa.Float), sa.Column("td_corr", sa.Float), sa.Column("rh_corr", sa.Float),
+    sa.Column("wbgt_area", sa.Float), sa.Column("wbgt_public", sa.Float),
+)
+
+site_forecast = sa.Table(
+    "site_forecast", metadata,
+    sa.Column("site_id", sa.String, sa.ForeignKey("site.site_id"), primary_key=True),
+    sa.Column("issued_ts", sa.DateTime, primary_key=True),
+    sa.Column("valid_ts", sa.DateTime, primary_key=True),
+    sa.Column("wbgt_p50", sa.Float), sa.Column("wbgt_p80", sa.Float),
+    sa.Column("wbgt_public", sa.Float),
+    sa.Column("level", sa.String),
+    sa.Column("used_logger", sa.Boolean),
+    sa.Column("model_ver", sa.String),
+)
+
+plan = sa.Table(
+    "plan", metadata,
+    sa.Column("id", sa.Integer, primary_key=True, autoincrement=True),
+    sa.Column("site_id", sa.String, sa.ForeignKey("site.site_id"), nullable=False),
+    sa.Column("for_date", sa.Date, nullable=False),
+    sa.Column("issued_ts", sa.DateTime),
+    sa.Column("level_max", sa.String),
+    sa.Column("hot_window", sa.String),
+    sa.Column("lines", sa.JSON),
+    sa.Column("message_text", sa.Text),
+    sa.Column("status", sa.String, nullable=False, default="pending_review"),  # → approved → sent
+    sa.Column("approved_by", sa.String),
+    sa.Column("sent_ts", sa.DateTime),
+    sa.UniqueConstraint("site_id", "for_date"),
+)
+
+reply = sa.Table(
+    "reply", metadata,
+    sa.Column("id", sa.Integer, primary_key=True, autoincrement=True),
+    sa.Column("plan_id", sa.Integer, sa.ForeignKey("plan.id"), nullable=False),
+    sa.Column("phase", sa.String, nullable=False),   # pre | post
+    sa.Column("value", sa.String, nullable=False),   # ok | not_possible
+    sa.Column("reason", sa.Text),
+    sa.Column("ts", sa.DateTime),
+)
+
+score = sa.Table(
+    "score", metadata,
+    sa.Column("site_id", sa.String, sa.ForeignKey("site.site_id"), primary_key=True),
+    sa.Column("day", sa.Date, primary_key=True),
+    sa.Column("lead_d", sa.Integer, primary_key=True),
+    sa.Column("fc_p50_max", sa.Float), sa.Column("fc_p80_max", sa.Float),
+    sa.Column("obs_max", sa.Float), sa.Column("public_max", sa.Float),
+    sa.Column("abs_err", sa.Float), sa.Column("public_abs_err", sa.Float),
+    sa.Column("high_fc", sa.Boolean), sa.Column("high_obs", sa.Boolean),
+    sa.Column("logger_hidden", sa.Boolean),
+)
+
+
+# --------------------------------------------------------------------------- engine
+
+def make_engine(url: str) -> Engine:
+    kwargs = {}
+    if url.startswith("sqlite"):
+        kwargs["connect_args"] = {"check_same_thread": False}
+    engine = sa.create_engine(url, future=True, **kwargs)
+    if url.startswith("sqlite"):
+        @sa.event.listens_for(engine, "connect")
+        def _fk_on(dbapi_conn, _):  # enforce foreign keys on SQLite
+            dbapi_conn.execute("PRAGMA foreign_keys=ON")
+    return engine
+
+
+def init_db(engine: Engine) -> None:
+    metadata.create_all(engine)
+
+
+# --------------------------------------------------------------------------- upserts
+
+def _insert(conn: Connection, table: sa.Table):
+    name = conn.dialect.name
+    if name == "sqlite":
+        from sqlalchemy.dialects.sqlite import insert
+    elif name == "postgresql":
+        from sqlalchemy.dialects.postgresql import insert
+    else:  # pragma: no cover
+        raise RuntimeError(f"unsupported database dialect: {name}")
+    return insert(table)
+
+
+def insert_ignore(conn: Connection, table: sa.Table, rows: Sequence[Mapping]) -> int:
+    """Insert rows, silently skipping primary-key duplicates. Returns rows inserted."""
+    inserted = 0
+    for row in rows:  # row-by-row so rowcount is exact on both dialects
+        res = conn.execute(_insert(conn, table).values(**row).on_conflict_do_nothing())
+        inserted += max(res.rowcount or 0, 0)
+    return inserted
+
+
+def upsert(conn: Connection, table: sa.Table, rows: Iterable[Mapping]) -> None:
+    """Insert or update on primary key."""
+    pk = [c.name for c in table.primary_key.columns]
+    for row in rows:
+        stmt = _insert(conn, table).values(**row)
+        updates = {k: stmt.excluded[k] for k in row if k not in pk}
+        stmt = stmt.on_conflict_do_update(index_elements=pk, set_=updates) if updates \
+            else stmt.on_conflict_do_nothing()
+        conn.execute(stmt)
+
+
+# --------------------------------------------------------------------------- time helpers
+
+def to_utc_naive(ts) -> dt.datetime:
+    """Any datetime / string / Timestamp → naive UTC datetime (the storage convention)."""
+    t = pd.Timestamp(ts)
+    if t.tzinfo is None:
+        return t.to_pydatetime()
+    return t.tz_convert("UTC").tz_localize(None).to_pydatetime()
+
+
+def utc_index(values) -> pd.DatetimeIndex:
+    """Naive-UTC values from the database → tz-aware UTC DatetimeIndex."""
+    return pd.DatetimeIndex(pd.to_datetime(values)).tz_localize("UTC")
+
+
+def none_if_nan(x):
+    try:
+        return None if x is None or pd.isna(x) else float(x)
+    except (TypeError, ValueError):
+        return None

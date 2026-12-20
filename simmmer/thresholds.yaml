@@ -1,0 +1,9 @@
+# Heat levels are SCREENING VALUES, always shown with their source.
+screening_v0:
+  source: >-
+    EXAMPLE ONLY. High heat at WBGT >= 32 °C with at least 10 minutes of rest every hour for heavy
+    work comes from Singapore Ministry of Manpower's rule for OUTDOOR work; it is not an Indian
+    rule and was not written for kitchens. The Caution value is a PLACEHOLDER until the
+    occupational-health adviser reviews it.
+  caution: 29.0   # PLACEHOLDER: set with the occupational-health adviser
+  high: 32.0

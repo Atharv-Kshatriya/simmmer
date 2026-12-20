@@ -74,6 +74,8 @@ firmware/include/config.h
 
 ## 3. Firmware (ESP32)
 
+> **The working firmware is now in [`firmware/`](../firmware/README.md).** This section is the original design sketch. The real code adds: clock sync before logging after a power loss, a row counter that survives power loss, a cap on rows sent per wake, HTTP timeouts, a low-battery Wi-Fi guard, a watchdog, a no-sensor test build and laptop unit tests. Flash from `firmware/`, not from the code below. The settings file is now `firmware/include/simmmer_config.h` (a plain `config.h` clashes with headers inside the ESP32 framework).
+
 ### 3.1 PlatformIO project
 
 `firmware/platformio.ini`

@@ -50,7 +50,7 @@ def cmd_add_device(a):
     with engine.begin() as conn:
         conn.execute(sa.insert(db.device).values(device_id=a.device_id, token_hash=hash_token(token),
                                                  calibration={}))
-    print(f"device {a.device_id} added.\nPut this token in firmware/include/config.h (shown once):\n{token}")
+    print(f"device {a.device_id} added.\nPut this token in firmware/include/simmmer_config.h (shown once):\n{token}")
 
 
 def cmd_deploy(a):

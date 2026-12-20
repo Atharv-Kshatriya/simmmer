@@ -8,7 +8,7 @@ Planning documents are in [`docs/`](docs/README.md): brief, implementation plan,
 
 ## What this repo does today
 
-Everything on the server side is built. The only part not here is the logger firmware and hardware.
+Everything on the server side is built, and the logger firmware is in [`firmware/`](firmware/README.md). Still missing: the physical loggers.
 
 | Stage | Module | Status |
 |---|---|---|
@@ -28,6 +28,7 @@ Everything on the server side is built. The only part not here is the logger fir
 | Logger calibration against a reference meter (leave-one-out) | `calibration.py` | ✅ |
 | Scheduler, backups, Docker + Caddy + Postgres | `scheduler.py`, `backup.py`, `Dockerfile` | ✅ files; ⏳ not run in Docker yet |
 | Printable worker colour board (A3) | `board.py` | ✅ |
+| ESP32 logger firmware (SD log, upload queue, NTP, watchdog) | `firmware/` | ✅ compiles, unit-tested; ⏳ not run on a board yet |
 
 ## Setup (Windows, PowerShell)
 
@@ -80,7 +81,7 @@ simmmer deploy --device-id SIM-03 --site-id K-03 --start 2027-02-22T10:00+05:30 
 simmmer add-closure --site-id K-03 2027-03-14 --reason Holi
 ```
 
-- `add-device` prints the logger's token once; it goes in `firmware/include/config.h`, which is git-ignored.
+- `add-device` prints the logger's token once; it goes in `firmware/include/simmmer_config.h`, which is git-ignored.
 - Phone numbers are stored encrypted. `remove-contact` wipes a number when consent is withdrawn.
 
 Running:

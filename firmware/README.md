@@ -20,7 +20,7 @@ Install [PlatformIO](https://platformio.org/) (the VS Code extension, or `pip in
 
 ```powershell
 cd firmware
-copy include\simmmer_config.example.h include\simmmer_config.h    # then edit: device id, token, Wi-Fi, URL, root certificate
+copy include\simmmer_config.example.h include\simmmer_config.h    # then edit: device id, token, Wi-Fi, URL
 pio run -e esp32dev -t upload                      # hold BOOT if it stalls on "Connecting..."
 pio device monitor                                 # one CSV row per minute
 ```

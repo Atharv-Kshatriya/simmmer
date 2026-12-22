@@ -30,7 +30,7 @@ def _engine(url: str | None = None):
 
 def cmd_init_db(a):
     engine, s = _engine()
-    print(f"database ready: {s.database_url}")
+    print(f"database ready: {engine.url.render_as_string(hide_password=True)}")
 
 
 def cmd_add_site(a):
@@ -106,7 +106,13 @@ def cmd_remove_contact(a):
 def cmd_serve(a):
     import uvicorn
     from .api import create_app
-    uvicorn.run(create_app(), host=a.host, port=a.port, proxy_headers=True,
+    app = create_app()
+    s = get_settings()
+    if s.single_process:
+        from .scheduler import start_thread
+        logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
+        app.state.scheduler = start_thread(app.state.engine, s)
+    uvicorn.run(app, host=a.host, port=a.port, proxy_headers=True,
                 forwarded_allow_ips=a.forwarded_allow_ips)
 
 

@@ -6,7 +6,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         ffmpeg postgresql-client fonts-noto-core libgomp1 \
     && rm -rf /var/lib/apt/lists/*
 
-RUN useradd --create-home --uid 1000 simmmer
+# A new named volume copies the owner of /data from the image, so the app user can write to it.
+RUN useradd --create-home --uid 1000 simmmer \
+    && mkdir -p /data && chown simmmer:simmmer /data
 WORKDIR /app
 COPY pyproject.toml README.md ./
 COPY simmmer ./simmmer

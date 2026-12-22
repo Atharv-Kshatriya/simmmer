@@ -9,8 +9,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 
-def _load_dotenv(path: Path = Path(".env")) -> None:
-    """Minimal .env loader: KEY=VALUE lines, # comments. Existing env vars win."""
+def _load_dotenv(path: Path | None = None) -> None:
+    """Minimal .env loader: KEY=VALUE lines, # comments. Existing env vars win.
+    SIMMMER_ENV_FILE picks another file, e.g. .env.render to run commands on the hosted database."""
+    path = path or Path(os.environ.get("SIMMMER_ENV_FILE") or ".env")
     if not path.is_file():
         return
     for line in path.read_text(encoding="utf-8").splitlines():
@@ -55,6 +57,11 @@ class Settings:
     alert_webhook_url: str | None = None
     # Ingest rate limit per device
     ingest_max_per_minute: int = 30
+    # One-process hosting (free web hosts): `serve` also runs the scheduler and shows the public
+    # scoreboard at /scoreboard. Local files may vanish at any restart, so none are relied on.
+    single_process: bool = False
+    # Hours of minute data the hourly job re-reads. The 16:30 job always re-reads 48 h.
+    qc_lookback_hours: int = 48
 
 
 def get_settings() -> Settings:
@@ -83,4 +90,6 @@ def get_settings() -> Settings:
         whatsapp_followup_template=_env("WHATSAPP_FOLLOWUP_TEMPLATE", "heat_plan_followup"),
         alert_webhook_url=_env("SIMMMER_ALERT_WEBHOOK_URL"),
         ingest_max_per_minute=int(_env("SIMMMER_INGEST_MAX_PER_MINUTE", "30")),
+        single_process=_env("SIMMMER_SINGLE_PROCESS", "0").lower() in ("1", "true", "yes"),
+        qc_lookback_hours=int(_env("SIMMMER_QC_LOOKBACK_HOURS", "48")),
     )

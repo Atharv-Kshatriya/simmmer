@@ -195,6 +195,17 @@ closure = sa.Table(
     sa.Column("reason", sa.String),
 )
 
+job_run = sa.Table(
+    "job_run", metadata,
+    # One row per scheduled run. The primary key lets one process claim a run, so two overlapping
+    # servers (during a deploy) never do it twice, and a restarted one can see what it missed.
+    sa.Column("job", sa.String, primary_key=True),
+    sa.Column("slot_ts", sa.DateTime, primary_key=True),    # when it was due
+    sa.Column("started_ts", sa.DateTime, nullable=False),
+    sa.Column("finished_ts", sa.DateTime),
+    sa.Column("ok", sa.Boolean),
+)
+
 score = sa.Table(
     "score", metadata,
     sa.Column("site_id", sa.String, sa.ForeignKey("site.site_id"), primary_key=True),
@@ -210,10 +221,21 @@ score = sa.Table(
 
 # --------------------------------------------------------------------------- engine
 
+def normalize_url(url: str) -> str:
+    """Hosted databases hand out postgres:// or postgresql:// URLs; use the psycopg 3 driver."""
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url[len(prefix):]
+    return url
+
+
 def make_engine(url: str) -> Engine:
+    url = normalize_url(url)
     kwargs = {}
     if url.startswith("sqlite"):
         kwargs["connect_args"] = {"check_same_thread": False}
+    else:
+        kwargs["pool_pre_ping"] = True      # hosted databases drop idle connections
     engine = sa.create_engine(url, future=True, **kwargs)
     if url.startswith("sqlite"):
         @sa.event.listens_for(engine, "connect")
@@ -243,7 +265,9 @@ def insert_ignore(conn: Connection, table: sa.Table, rows: Sequence[Mapping]) ->
     """Insert rows, silently skipping primary-key duplicates. Returns rows inserted."""
     inserted = 0
     for row in rows:  # row-by-row so rowcount is exact on both dialects
-        res = conn.execute(_insert(conn, table).values(**row).on_conflict_do_nothing())
+        # psycopg only reports how many rows an INSERT wrote if SQLAlchemy is asked to keep it.
+        res = conn.execute(_insert(conn, table).values(**row).on_conflict_do_nothing(),
+                           execution_options={"preserve_rowcount": True})
         inserted += max(res.rowcount or 0, 0)
     return inserted
 

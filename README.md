@@ -128,7 +128,13 @@ Run one job by hand with `simmmer run-job <name>`.
 - **Board:** `simmmer board --lang gu hi en` writes the A3 masters; print them to PDF from a browser.
 - **WhatsApp:** create the `heat_plan` and `heat_plan_followup` utility templates in Meta Business Manager (image header, body parameters, two quick-reply buttons). Point the webhook at `https://<API_DOMAIN>/v1/whatsapp/webhook`.
 
+### Server (free, no card: Render + Supabase)
+
+One free web service runs the API and the scheduler together, with the database on Supabase. Step by step: [`deploy/RENDER.md`](deploy/RENDER.md).
+
 ### Server (Docker)
+
+On a cloud VM, `bash deploy/push.sh <ip>` does all of this for you: see [`deploy/README.md`](deploy/README.md) (Azure for Students). By hand:
 
 ```powershell
 copy .env.example .env      # fill in POSTGRES_PASSWORD, domains, tokens, keys

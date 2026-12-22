@@ -35,6 +35,7 @@ from sqlalchemy.engine import Connection
 from . import contacts, db
 from .alerts import raise_alert
 from .config import Settings
+from .jobs import ensure_media
 from .plan import language_reviewed, load_messages, message_parts, render_post_shift
 from .voice import is_placeholder_set
 
@@ -250,6 +251,7 @@ def send_plan(conn: Connection, settings: Settings, plan_id: int, now, channel=N
                     now, severity="error")
         return {"plan_id": plan_id, "ok": False, "error": "no contact"}
     phone = contacts.decrypt(settings.contact_key, contact["phone_enc"]) if automatic else None
+    plan |= ensure_media(conn, plan_id, settings.media_dir, settings.voice_dir)
     res = channel.send_plan(plan, phone, _parts(plan))
     _log(conn, plan_id, contact["id"] if contact else None, "plan", channel.name, res, now)
     if not res.ok:
@@ -266,6 +268,7 @@ def send_plan(conn: Connection, settings: Settings, plan_id: int, now, channel=N
 def send_voice(conn: Connection, settings: Settings, plan_id: int, now, channel=None) -> bool:
     channel = channel or make_channel(settings)
     plan = dict(_plan_row(conn, plan_id))
+    plan |= ensure_media(conn, plan_id, settings.media_dir, settings.voice_dir)
     if not plan.get("voice_path") or not Path(plan["voice_path"]).is_file() or _already(conn, plan_id, "voice"):
         return False
     lang = plan["language"] or "en"

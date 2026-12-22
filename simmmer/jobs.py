@@ -217,6 +217,26 @@ def build_media(p: dict, th: dict, lang: str, plan_id: int, for_date, site_id: s
     return out
 
 
+def ensure_media(conn: Connection, plan_id: int, media_dir: str, voice_dir: str | None) -> dict:
+    """Chart and voice paths for a stored plan, rebuilt from its saved detail if the files are gone
+    (hosts without a lasting disk lose them at every restart)."""
+    row = conn.execute(sa.select(db.plan).where(db.plan.c.id == plan_id)).mappings().one()
+    paths = {"chart_path": row["chart_path"], "voice_path": row["voice_path"]}
+    lost = [k for k, v in paths.items() if v and not Path(v).is_file()]
+    if not lost:
+        return paths
+    d = row["detail"] or {}
+    p = {"level_max": row["level_max"], "lines": row["lines"],
+         "window": [pd.Timestamp(x) for x in d["window"]] if d.get("window") else None,
+         "hottest_ts": pd.Timestamp(d["hottest_ts"]) if d.get("hottest_ts") else None,
+         "hourly": [(pd.Timestamp(ts), lvl, v) for ts, lvl, v in d.get("hourly", [])]}
+    th = load_thresholds(get_site(conn, row["site_id"])["threshold_profile"])
+    media = build_media(p, th, row["language"] or "en", plan_id, row["for_date"], row["site_id"],
+                        media_dir, voice_dir if "voice_path" in lost else None)
+    conn.execute(sa.update(db.plan).where(db.plan.c.id == plan_id).values(**media))
+    return {**paths, **{k: media[k] for k in paths if k in media}}
+
+
 def daily_run(conn: Connection, run_ts, tz: str, model: str, fetcher: Fetcher,
               corrector: area.Corrector | None = None, media_dir: str | None = None,
               voice_dir: str | None = None) -> list[dict]:

@@ -7,10 +7,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib.figure import Figure     # not pyplot: its global state is not thread-safe
 import pandas as pd  # noqa: E402
 
 COLOURS = {"normal": "#2e7d32", "caution": "#f9a825", "high": "#c62828"}
@@ -22,7 +19,8 @@ def plan_chart(hourly: list[tuple[pd.Timestamp, str, float]], th: dict, out_path
     """hourly: [(local hour start, level, WBGT P80)] for the shift hours."""
     out_path = Path(out_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    fig, ax = plt.subplots(figsize=(6.4, 3.6), dpi=150)
+    fig = Figure(figsize=(6.4, 3.6), dpi=150)
+    ax = fig.subplots()
     if hourly:
         xs = list(range(len(hourly)))
         vals = [v for _, _, v in hourly]
@@ -45,5 +43,4 @@ def plan_chart(hourly: list[tuple[pd.Timestamp, str, float]], th: dict, out_path
         ax.spines[side].set_visible(False)
     fig.tight_layout()
     fig.savefig(out_path)
-    plt.close(fig)
     return out_path

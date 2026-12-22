@@ -25,7 +25,7 @@ from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Resp
 from . import db, health, messaging
 from .alerts import acknowledge, open_alerts
 from .config import Settings
-from .jobs import active_sites, is_working_day
+from .jobs import active_sites, ensure_media, is_working_day
 from .plan import language_reviewed
 from .voice import is_placeholder_set
 
@@ -246,9 +246,10 @@ def make_router(engine, settings: Settings, clock) -> APIRouter:
         require(request)
         if kind not in ("chart", "voice"):
             raise HTTPException(404)
-        with engine.connect() as conn:
-            p = _plan(conn, plan_id)
-        path = p["chart_path"] if kind == "chart" else p["voice_path"]
+        with engine.begin() as conn:
+            _plan(conn, plan_id)
+            paths = ensure_media(conn, plan_id, settings.media_dir, settings.voice_dir)
+        path = paths[f"{kind}_path"]
         if not path or not Path(path).is_file():
             raise HTTPException(404)
         return FileResponse(path, headers={"Cache-Control": "no-store"})

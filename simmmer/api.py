@@ -4,6 +4,8 @@
   Row format (firmware v1):  device_id,seq,ts_utc,ta_c,rh_pct,tg_c,vbat_v,fw
 * ``GET|POST /v1/whatsapp/webhook``: WhatsApp Cloud API replies and delivery statuses.
 * ``/admin``: the team's review screen (see ``admin.py``).
+* ``/scoreboard``: the public scoreboard, only with ``SIMMMER_SINGLE_PROCESS=1``. With Docker
+  Compose, Caddy serves it from its own host instead.
 """
 from __future__ import annotations
 
@@ -15,15 +17,16 @@ import io
 import json
 import time
 from collections import defaultdict, deque
+from pathlib import Path
 
 import sqlalchemy as sa
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import HTMLResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.engine import Engine
 from typing import Callable
 
-from . import db
+from . import db, scoreboard
 from .config import get_settings
 
 MAX_ROWS_PER_BATCH = 2000
@@ -96,9 +99,25 @@ def create_app(engine: Engine | None = None,
     def get_engine() -> Engine:
         return app.state.engine
 
-    @app.get("/healthz")
+    app.state.scheduler = None          # set by `simmmer serve` when it also runs the jobs
+
+    @app.api_route("/healthz", methods=["GET", "HEAD"])     # uptime monitors often use HEAD
     def healthz():
+        worker = app.state.scheduler
+        if worker is not None and not worker.is_alive():
+            raise HTTPException(status_code=503, detail="scheduler stopped")
         return {"ok": True}
+
+    if settings.single_process:
+        @app.get("/scoreboard", response_class=HTMLResponse)
+        def public_scoreboard(engine: Engine = Depends(get_engine)):
+            path = Path(settings.scoreboard_dir) / "index.html"
+            if not path.is_file():              # nightly job writes it; a restart loses it
+                with engine.connect() as conn:
+                    path = scoreboard.render(conn, settings.scoreboard_dir)
+            return HTMLResponse(path.read_text("utf-8"), headers={
+                "Content-Security-Policy": "default-src 'self'; style-src 'unsafe-inline'",
+                "X-Content-Type-Options": "nosniff", "Cache-Control": "public, max-age=300"})
 
     @app.post("/v1/readings")
     def ingest(batch: Batch, authorization: str | None = Header(None),

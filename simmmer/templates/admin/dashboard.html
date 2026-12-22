@@ -42,7 +42,7 @@
       <input type="hidden" name="csrf" value="{{ csrf }}">
       <p><span class="lv {{ 'lv-high' if a.severity == 'error' else 'lv-caution' }}">{{ a.kind.replace("_", " ")|capitalize }}</span> <span class="muted">{{ local(a.ts).strftime("%d %b, %H:%M") }}</span></p>
       <p>{{ a.message }}</p>
-      <div class="row"><label>Your initials <input type="text" name="who" size="5" autocomplete="off"></label><button>Mark as done</button></div>
+      <div class="row"><button>Mark as done</button></div>
     </form>
     {% else %}<div class="panel calm"><span class="lv lv-normal">Nothing needs attention</span></div>{% endfor %}
   </section>

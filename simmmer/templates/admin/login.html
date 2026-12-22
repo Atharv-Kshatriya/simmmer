@@ -1,27 +1,12 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<title>Team login · Simmmer</title>
-<meta name="robots" content="noindex">
-{% include "head.html" %}
-</head>
-<body class="gate">
-<div class="view" aria-hidden="true"><img src="{{ static }}/photo/counter.webp?v={{ v }}" alt=""></div>
-<main class="in">
-  <a class="brand" href="/" aria-label="Simmmer home">{% from "logo.html" import logo %}{{ logo() }}</a>
-  <div>
+{% extends "gate.html" %}
+{% block form %}
     <h1>Team login</h1>
     <p>Check tomorrow’s plans before they go out this evening.</p>
     <form method="post" action="/admin/login">
-      {% if error %}<div class="err" role="alert">{{ error }}</div>{% endif %}
-      <label for="tok">Team token</label>
-      <div class="field">
-        <input id="tok" type="password" name="admin_token" autocomplete="current-password" required autofocus>
-        <button type="button" data-show="tok" aria-pressed="false" aria-label="Show or hide the token">Show</button>
-      </div>
+      {{ problem(error) }}
+      {{ line("user", "username", "Username", username, "username", focus=not username) }}
+      {{ secret("pass", "password", "Password", "current-password", focus=username) }}
       <button class="primary">Log in</button>
     </form>
-  </div>
-</main>
-</body>
-</html>
+    <p class="hint">Forgot your password? An owner of your team can give you a new one. Owners can <a href="/admin/setup">use the team token</a>.</p>
+{% endblock %}

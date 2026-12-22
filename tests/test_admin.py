@@ -5,7 +5,7 @@ import pytest
 import sqlalchemy as sa
 from fastapi.testclient import TestClient
 
-from helpers import add_plan, add_site, settings
+from helpers import add_plan, add_site, log_in, settings
 from simmmer import db
 from simmmer.api import create_app
 
@@ -25,10 +25,7 @@ def app_and_plan(engine, tmp_path):
 
 
 def login(client):
-    r = client.post("/admin/login", data={"admin_token": TOKEN}, follow_redirects=False)
-    assert r.status_code == 303
-    page = client.get("/admin/").text
-    return re.search(r'name="csrf" value="([0-9a-f]+)"', page).group(1)
+    return log_in(client, TOKEN)
 
 
 def test_admin_disabled_without_token(engine, tmp_path):
@@ -37,18 +34,10 @@ def test_admin_disabled_without_token(engine, tmp_path):
     assert client.get("/admin/login").status_code == 404
 
 
-def test_login_required_and_wrong_token(app_and_plan):
+def test_login_required(app_and_plan):
     client, pid, _ = app_and_plan
     r = client.get(f"/admin/plans/{pid}", follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/admin/login"
-    assert "Wrong token" in client.post("/admin/login", data={"admin_token": "nope"}).text
-
-
-def test_lockout_after_repeated_failures(app_and_plan):
-    client, _, _ = app_and_plan
-    for _ in range(5):
-        client.post("/admin/login", data={"admin_token": "nope"})
-    assert "Too many attempts" in client.post("/admin/login", data={"admin_token": TOKEN}).text
 
 
 def test_review_flow(app_and_plan):
@@ -65,7 +54,7 @@ def test_review_flow(app_and_plan):
     assert "Approved." in r.text
     with engine.connect() as conn:
         p = conn.execute(sa.select(db.plan)).mappings().one()
-    assert (p["status"], p["approved_by"], p["edited"], p["message_text"]) == ("approved", "AK", True, "Edited text")
+    assert (p["status"], p["approved_by"], p["edited"], p["message_text"]) == ("approved", "Asha Rao", True, "Edited text")   # the account, not the form
 
     # Approved plans can no longer be edited.
     r = client.post(f"/admin/plans/{pid}/text", data={"csrf": csrf, "message_text": "late change"})
@@ -79,11 +68,10 @@ def test_review_flow(app_and_plan):
         assert conn.execute(sa.select(db.reply.c.reason)).scalar() == "rush order"
 
 
-def test_approve_needs_initials_and_media_is_protected(app_and_plan):
+def test_media_is_protected(app_and_plan):
     client, pid, _ = app_and_plan
     assert client.get(f"/admin/media/{pid}/chart", follow_redirects=False).status_code == 303
-    csrf = login(client)
-    assert "initials" in client.post(f"/admin/plans/{pid}/approve", data={"csrf": csrf, "who": " "}).text
+    login(client)
     r = client.get(f"/admin/media/{pid}/chart")
     assert r.status_code == 200 and r.content.startswith(b"\x89PNG")
     assert client.get(f"/admin/media/{pid}/other").status_code == 404

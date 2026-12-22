@@ -40,4 +40,5 @@ simmmer = ["thresholds.yaml", "static/*", "static/*/*", "static/*/*/*", "templat
 testpaths = ["tests"]
 # OneDrive blocks pytest's cache folder; skip it
 addopts = "-p no:cacheprovider"
+markers = ["real_hashing: use the real, slow password hashing"]
 filterwarnings = ["ignore::DeprecationWarning:fastapi.testclient", "ignore:Using `httpx`"]

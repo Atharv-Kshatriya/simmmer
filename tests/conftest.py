@@ -4,7 +4,15 @@ import uuid
 import pytest
 import sqlalchemy as sa
 
-from simmmer import db
+from simmmer import accounts, db
+
+
+@pytest.fixture(autouse=True)
+def quick_passwords(request, monkeypatch):
+    """Password hashing is slow on purpose; tests that log in often use a light setting."""
+    if "real_hashing" not in request.keywords:
+        monkeypatch.setattr(accounts, "N", 2 ** 4)
+        monkeypatch.setattr(accounts, "P", 1)
 
 
 @pytest.fixture

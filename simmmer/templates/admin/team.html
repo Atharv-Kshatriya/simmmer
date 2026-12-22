@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Your team, Simmmer{% endblock %}
+{% block sill %}
+  <div class="say">
+    <p><a href="/admin/">All plans</a></p>
+    <h1>Your team</h1>
+    <p>{% set n = people|selectattr("active")|list|length %}{{ n }} {{ "person" if n == 1 else "people" }} can log in and approve plans.</p>
+  </div>
+{% endblock %}
+{% block body %}
+{% if msg %}<div class="msg" role="status">{{ msg }}</div>{% endif %}
+{% if error %}<div class="err" role="alert">{{ error }}</div>{% endif %}
+{% if fresh %}
+<section class="panel fresh" role="status">
+  <h2>Give this to {{ fresh.name }}</h2>
+  <p>It is shown only once. Send it privately. They choose their own password when they first log in, within 7 days.</p>
+  <pre id="fresh">Username: {{ fresh.username }}
+Temporary password: <span>{{ fresh.password }}</span></pre>
+  <button type="button" class="primary" data-copy="fresh">Copy login details</button>
+</section>
+{% endif %}
+
+<div class="crew">
+  <section>
+    <h2>People</h2>
+    <ul class="people">
+      {% for p in people %}
+      <li{% if not p.active %} class="off"{% endif %}>
+        <div>
+          <strong>{{ p.name }}{% if p.id == me.id %} (you){% endif %}</strong>
+          <span class="muted">{{ p.username }}, {{ p.role }}</span>
+          <span class="{{ 'bad' if p.active and p.temp_until and p.temp_until < now else 'muted' }}">
+            {%- if not p.active %}Cannot log in
+            {%- elif p.temp_until and p.temp_until < now %}Temporary password expired
+            {%- elif p.temp_until %}Has not chosen a password yet
+            {%- elif p.last_login_ts %}Last login {{ local(p.last_login_ts).strftime("%d %b, %H:%M") }}
+            {%- else %}Never logged in{% endif %}</span>
+        </div>
+        <div class="acts">
+          {% if p.id == me.id %}<a class="btn" href="/admin/password">Change password</a>
+          {% elif p.active %}
+          <form method="post" action="/admin/team/{{ p.id }}/reset"><input type="hidden" name="csrf" value="{{ csrf }}"><button aria-label="New password for {{ p.name }}">New password</button></form>
+          <form method="post" action="/admin/team/{{ p.id }}/role"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="role" value="{{ 'member' if p.role == 'owner' else 'owner' }}"><button aria-label="Make {{ p.name }} {{ 'a member' if p.role == 'owner' else 'an owner' }}">{{ "Make member" if p.role == "owner" else "Make owner" }}</button></form>
+          <form method="post" action="/admin/team/{{ p.id }}/access"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="active" value="0"><button class="danger" aria-label="Remove access for {{ p.name }}">Remove access</button></form>
+          {% else %}
+          <form method="post" action="/admin/team/{{ p.id }}/access"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="active" value="1"><button aria-label="Give access back to {{ p.name }}">Give access back</button></form>
+          {% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  <section>
+    <h2>Add a person</h2>
+    <form class="panel add" method="post" action="/admin/team">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label>Name <input type="text" name="name" value="{{ form.name }}" required maxlength="40" autocomplete="off"></label>
+      <label>Username <input type="text" name="username" value="{{ form.username }}" required maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+      <label>They are <select name="role"><option value="member">Member: reviews plans</option><option value="owner"{% if form.role == "owner" %} selected{% endif %}>Owner: also manages the team</option></select></label>
+      <button class="primary">Add person</button>
+      <p class="muted fine">You get a temporary password to pass on.</p>
+    </form>
+    <h2>Recent activity</h2>
+    {{ history(log) }}
+  </section>
+</div>
+{% endblock %}

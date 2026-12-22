@@ -23,7 +23,7 @@
     <form method="post" action="/admin/plans/{{ p.id }}/text">
       <input type="hidden" name="csrf" value="{{ csrf }}">
       <div class="chat"><textarea class="bubble" name="message_text" id="msgtext" aria-label="Message text">{{ p.message_text }}</textarea></div>
-      <div class="row"><button>Save changes</button><button type="button" data-copy="msgtext">Copy text</button>{% if p.edited %}<span class="muted">Edited by a reviewer</span>{% endif %}</div>
+      <div class="row"><button>Save changes</button><button type="button" data-copy="msgtext">Copy text</button>{% if p.edited %}<span class="muted">Edited in review</span>{% endif %}</div>
     </form>
     {% else %}
     <div class="chat"><pre class="bubble" id="msgtext">{{ p.message_text }}</pre></div>
@@ -46,11 +46,10 @@
       <ul class="check"><li>Do the hot hours make sense for this site?</li><li>Is the wording right?</li>{% if p.voice_path %}<li>Does the voice note play?</li>{% endif %}</ul>
       <form class="ask" method="post" action="/admin/plans/{{ p.id }}/approve">
         <input type="hidden" name="csrf" value="{{ csrf }}">
-        <label>Your initials <input type="text" name="who" required autocomplete="off"></label>
-        <button class="primary">Approve</button>
+        <button class="primary">Approve as {{ me.name }}</button>
       </form>
       <form class="ask" method="post" action="/admin/plans/{{ p.id }}/reject">
-        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="who" value="">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
         <label>Reason to reject <input type="text" name="note" autocomplete="off"></label>
         <button class="danger">Reject</button>
       </form>
@@ -62,13 +61,13 @@
       {% if channel == "assisted" %}
       <form class="ask" method="post" action="/admin/plans/{{ p.id }}/forwarded">
         <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="kind" value="plan">
-        <label>Your initials <input type="text" name="who" autocomplete="off"></label><button class="primary">I forwarded it</button>
+        <button class="primary">I forwarded it</button>
       </form>
       {% else %}
       <form class="ask" method="post" action="/admin/plans/{{ p.id }}/send"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="primary">Send now</button></form>
       {% endif %}
       <form class="ask" method="post" action="/admin/plans/{{ p.id }}/reject">
-        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="who" value="">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
         <label>Reason to withdraw <input type="text" name="note" autocomplete="off"></label>
         <button class="danger">Withdraw</button>
       </form>
@@ -80,13 +79,13 @@
       {% if channel == "assisted" %}
       <form class="ask" method="post" action="/admin/plans/{{ p.id }}/forwarded">
         <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="kind" value="post_shift">
-        <label>Your initials <input type="text" name="who" autocomplete="off"></label><button class="primary">I asked them</button>
+        <button class="primary">I asked them</button>
       </form>
       {% endif %}
     </div>
     {% else %}
     <h2>Not sent</h2>
-    <div class="panel lead"><p>This plan was rejected, so nobody received it.</p></div>
+    <div class="panel lead"><p>This plan was rejected{% if p.approved_by %} by <strong>{{ p.approved_by }}</strong>{% endif %}, so nobody received it.</p></div>
     {% endif %}
   </section>
 
@@ -129,6 +128,8 @@
       {% endfor %}</tbody>
     </table>
     {% else %}<p class="muted">Nothing yet.</p>{% endif %}
+    <h2>Who did what</h2>
+    {{ history(log) }}
   </section>
 </div>
 {% endblock %}

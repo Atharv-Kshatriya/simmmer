@@ -21,6 +21,7 @@ Everything on the server side is built, and the logger firmware is in [`firmware
 | Messages in English, Hindi and Gujarati | `messages/*.yaml` | ✅ English; ⚠️ Hindi and Gujarati are **drafts** |
 | Chart image and voice note from pre-recorded clips | `chart.py`, `voice.py` | ✅ code; ⏳ clips not recorded |
 | Review screen: approve, edit, reject, mark forwarded, log replies | `admin.py`, `templates/admin/` | ✅ |
+| Team accounts: one login per person, owners and members, record of who did what | `accounts.py`, `admin.py` | ✅ |
 | Sending: assisted outbox, or WhatsApp Cloud API with buttons and webhook | `messaging.py` | ✅ code; ⏳ templates need Meta approval |
 | Encrypted contacts with consent date and withdrawal | `contacts.py` | ✅ |
 | Next-day scoring, public scoreboard, CSV export | `score.py`, `scoreboard.py` | ✅ |
@@ -55,11 +56,19 @@ To look at the review screen on the demo data:
 ```powershell
 $env:SIMMMER_DATABASE_URL = "sqlite:///out/demo/demo.db"
 $env:SIMMMER_ADMIN_TOKEN = python -c "import secrets; print(secrets.token_urlsafe(32))"
-$env:SIMMMER_ADMIN_TOKEN   # copy it, you log in with it
+$env:SIMMMER_ADMIN_TOKEN   # copy it: it creates the first account
 simmmer serve
 ```
 
 Then open http://127.0.0.1:8000/admin.
+
+## Team accounts
+
+- **First time:** the login page asks for the team token (`SIMMMER_ADMIN_TOKEN`) and creates your owner account. After that the token logs nobody in.
+- **Add people:** *Team* → *Add a person*. Pass on the temporary password shown once; they choose their own at the first login, within 7 days.
+- **Members** review plans. **Owners** also add people, give new passwords, change roles and remove access. Removing access logs the person out at once; their name stays on past plans.
+- **Forgot a password:** an owner gives a new temporary one. An owner who is locked out uses the team token at `/admin/setup`, so keep the token safe and private.
+- Five wrong passwords lock that account for 15 minutes. A login lasts 12 hours.
 
 ## Logger simulators in the browser
 

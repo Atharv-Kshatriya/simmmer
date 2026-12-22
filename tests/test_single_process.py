@@ -10,7 +10,7 @@ import pytest
 import sqlalchemy as sa
 from fastapi.testclient import TestClient
 
-from helpers import TZ, add_plan, add_site, settings
+from helpers import TZ, add_plan, add_site, log_in, settings
 from simmmer import config, db, jobs, messaging, scheduler
 from simmmer.api import create_app
 from simmmer.backup import copy_to_sqlite
@@ -80,7 +80,7 @@ def test_lost_chart_is_rebuilt_for_review_and_sending(engine, tmp_path):
         add_site(conn)
         pid = add_plan(conn, chart_path=gone)
     client = TestClient(create_app(engine, settings=s))
-    client.post("/admin/login", data={"admin_token": "secret"})
+    log_in(client, "secret")
     r = client.get(f"/admin/media/{pid}/chart")
     assert r.status_code == 200 and r.content.startswith(b"\x89PNG")
 

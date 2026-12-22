@@ -44,7 +44,7 @@ Other providers: `bash deploy/push.sh <ip> ubuntu` (their default user is usuall
 Log in with `ssh -i ~/.ssh/simmmer_server azureuser@<ip>`, then:
 
 - **Back up the contact key:** `grep CONTACT_KEY ~/simmmer/.env`. Keep it somewhere safe outside the server; without it, stored phone numbers cannot be read.
-- **Admin token** for `/admin`: `grep SIMMMER_ADMIN_TOKEN ~/simmmer/.env`.
+- **Team token:** `grep SIMMMER_ADMIN_TOKEN ~/simmmer/.env`. Open `/admin` and use it once to create your owner account, then add your team there. Keep it private: it can also reset an owner's password.
 - **CLI commands** (add sites, devices, contacts): `cd ~/simmmer && sudo docker compose exec api simmmer add-site ...`
 - **Logs:** `cd ~/simmmer && sudo docker compose logs -f api worker`
 - **Team alerts:** set `SIMMMER_ALERT_WEBHOOK_URL` in `~/simmmer/.env`, then `sudo docker compose up -d`.

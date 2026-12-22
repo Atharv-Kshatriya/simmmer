@@ -95,6 +95,7 @@ input[type=text],input[type=password],textarea,select { font:inherit; color:var(
 .gate .field input { flex:1; min-width:0; border:0; background:transparent; min-height:54px; font-size:18px; outline:0; box-shadow:none; }
 .gate .field button { border:0; min-height:54px; min-width:76px; background:transparent; color:var(--ember); }
 .gate form>button { width:100%; min-height:56px; margin-top:16px; font-size:19px; }
+.gate .field+label,.gate .hint+label { margin-top:18px; } .gate .hint { margin-top:8px; font-size:16px; color:var(--soft); } .gate form+.hint { margin-top:20px; }
 @media (prefers-reduced-motion:no-preference) { .gate .view img { animation:near 18s ease-out both; } @keyframes near { from { transform:scale(1.14); } } }
 
 /* ------------------------------------------------------------------ review desk */
@@ -104,7 +105,7 @@ input[type=text],input[type=password],textarea,select { font:inherit; color:var(
 .sill::after { content:""; position:absolute; z-index:1; inset:0; background:linear-gradient(90deg,rgba(58,14,4,.82),rgba(58,14,4,.5) 40%,transparent 74%); }
 .sill .top { position:relative; z-index:2; display:flex; align-items:center; gap:18px; padding:16px var(--gut); }
 .sill .top .sp { flex:1; }
-.sill .top button { background:rgba(36,18,11,.72); color:#fff; border-color:rgba(255,255,255,.6); } .sill .top button:hover { background:var(--soot,#24120b); }
+.sill .top button { background:rgba(36,18,11,.72); color:#fff; border-color:rgba(255,255,255,.6); white-space:nowrap; } .sill .top button:hover { background:var(--soot,#24120b); }
 .sill .say { position:relative; z-index:2; margin-top:auto; padding:24px var(--gut) 30px; }
 .sill .lv { color:var(--ink); background:#fff; padding:4px 11px 3px; border-radius:8px; }
 .sill h1 { font-size:clamp(32px,4.2vw,64px); } .sill .say p { margin-top:8px; font-size:18px; } .sill .st { color:var(--ink); }
@@ -124,6 +125,14 @@ th { font-weight:600; color:var(--soft); font-size:15px; border-bottom:2px solid
 .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:14px; }
 .row label { display:flex; align-items:center; gap:10px; }
 .fine { font-size:15px; margin-top:12px; }
+.sill .top nav { display:flex; gap:20px; min-width:0; } .sill .top nav a { color:#fff; font-weight:600; padding:10px 0; white-space:nowrap; } .sill .top .me { overflow:hidden; text-overflow:ellipsis; max-width:16rem; }
+/* The team: people on the left, adding one and what happened on the right. */
+.crew { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(19rem,1fr); gap:0 clamp(28px,4vw,64px); } .crew h2:first-child,.fresh h2 { margin-top:0; }
+.people,.log { list-style:none; margin:0; padding:0; } .people li { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:14px 24px; background:#fff; padding:18px 20px; border-bottom:1px solid var(--rule); }
+.people li>div:first-child { display:grid; gap:2px; min-width:0; } .people strong { font-size:21px; overflow-wrap:anywhere; } .people .off strong { color:var(--soft); } .acts { display:flex; flex-wrap:wrap; gap:8px; }
+.add label { display:block; font-weight:600; margin-bottom:14px; } .add input,.add select { display:block; width:100%; margin-top:5px; font-weight:400; } .add button { width:100%; min-height:48px; }
+.fresh { border:2px solid var(--ember); margin-bottom:34px; padding:22px 24px; } .fresh pre span { white-space:nowrap; } .fresh pre { margin:16px 0; padding:14px 16px; background:var(--tint); border-radius:6px; font:600 19px/1.7 ui-monospace,Consolas,monospace; white-space:pre-wrap; overflow-wrap:anywhere; }
+.log li { display:grid; grid-template-columns:7.4rem minmax(0,1fr); gap:12px; padding:10px 0; border-bottom:1px solid var(--rule); } .log time { color:var(--soft); font-variant-numeric:tabular-nums; } .log p { margin:0; overflow-wrap:anywhere; }
 .place { object-position:50% 58%; } .place[src*="bakery"] { object-position:50% 80%; } .muted+.ask { margin-top:14px; } .ask .whole { flex-basis:100%; } .chips { display:flex; gap:10px; }
 
 /* Tomorrow's plans, each with the kind of place it is for. Plans still to review have the red button. */
@@ -201,6 +210,7 @@ p.read { max-width:46rem; } .read dl { margin:0; columns:2 24rem; column-gap:cla
   .foot a:last-child:not(.brand) { margin-left:0; }
   .gate { grid-template-columns:minmax(0,1fr); grid-template-rows:36vh auto; } .gate .view { order:0; } .gate .in { padding:22px 20px 30px; } .gate .in>div { margin:0; padding:26px 0 0; } .gate h1+p { margin:8px 0 22px; font-size:17px; }
   .vs .b { grid-template-columns:7rem minmax(0,1fr); }
+  .crew { grid-template-columns:minmax(0,1fr); } .crew section+section { margin-top:40px; } .sill .top:has(nav) { flex-wrap:wrap; gap:4px 8px; } .sill .top nav~form { margin-left:auto; } .sill .top:has(nav) .sp { display:none; } .sill .top nav { order:3; flex-basis:100%; gap:22px; } .people li { display:block; } .acts { margin-top:14px; } .acts form,.acts .btn { flex:1 1 auto; } .acts button,.acts .btn { width:100%; justify-content:center; }
   .public .top a.wide,.sill .top .note { display:none; } td:first-child { white-space:nowrap; }
   .sill::after { background:linear-gradient(0deg,rgba(58,14,4,.86),rgba(58,14,4,.35)); }
   th,td { padding:10px; }

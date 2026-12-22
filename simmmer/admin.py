@@ -1,9 +1,10 @@
 """Team review screen (``/admin``): approve plans before they are sent, forward them by hand in
-assisted mode, log replies, watch alerts and logger health.
+assisted mode, log replies, watch alerts and logger health. Owners also manage the team's accounts.
 
-Security: disabled (404) unless ``SIMMMER_ADMIN_TOKEN`` is set. Login sets a signed, expiring,
-HttpOnly, SameSite=Strict cookie; every form carries a CSRF token derived from that cookie;
-repeated failed logins from one address are locked out for a while. Keep this on the API host,
+Security: disabled (404) unless ``SIMMMER_ADMIN_TOKEN`` is set. Each person has an account
+(``accounts.py``); every request looks up the session in the database, so removed people are out
+at once. The cookie is HttpOnly and SameSite=Strict; every form carries a CSRF token derived from
+it; repeated failed logins are locked out per account and per address. Keep this on the API host,
 never on the public scoreboard host.
 """
 from __future__ import annotations
@@ -11,16 +12,18 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import hmac
-import time
+import os
 from collections import defaultdict
 from pathlib import Path
+from urllib.parse import quote
 
 import pandas as pd
 import sqlalchemy as sa
 from fastapi import APIRouter, Form, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 
-from . import db, health, messaging, web
+from . import accounts, db, health, messaging, web
+from .accounts import AccountError, Member
 from .alerts import acknowledge, open_alerts
 from .config import Settings
 from .jobs import active_sites, ensure_media, is_working_day
@@ -28,8 +31,7 @@ from .plan import language_reviewed
 from .voice import is_placeholder_set
 
 COOKIE = "simmmer_admin"
-SESSION_HOURS = 12
-MAX_FAILS, LOCKOUT_S = 5, 15 * 60
+LOCKED = "Too many attempts. Try again in 15 minutes."
 
 _env = web.environment("admin")
 _env.globals["static"] = "/static"
@@ -39,9 +41,13 @@ def _sign(token: str, msg: str) -> str:
     return hmac.new(token.encode(), msg.encode(), hashlib.sha256).hexdigest()
 
 
+def _to(path: str) -> RedirectResponse:
+    return RedirectResponse(path, status_code=303)
+
+
 def make_router(engine, settings: Settings, clock) -> APIRouter:
     r = APIRouter(prefix="/admin", include_in_schema=False)
-    fails: dict[str, list[float]] = defaultdict(list)
+    by_account, by_address, by_change = accounts.Throttle(5), accounts.Throttle(20), accounts.Throttle(5)
     token = settings.admin_token
 
     def now():
@@ -54,65 +60,223 @@ def make_router(engine, settings: Settings, clock) -> APIRouter:
         """A stored UTC time on the clock of the team that reads it."""
         return pd.Timestamp(t).tz_localize("UTC").tz_convert(settings.tz)
 
-    def session_ok(request: Request) -> str | None:
+    def session(request: Request) -> Member | None:
+        """The person behind this request, looked up once per request."""
         if not token:
             raise HTTPException(404)
-        c = request.cookies.get(COOKIE, "")
-        exp, _, sig = c.partition(".")
-        if not exp.isdigit() or int(exp) < time.time():
-            return None
-        return c if hmac.compare_digest(sig, _sign(token, f"session:{exp}")) else None
+        if not hasattr(request.state, "member"):
+            with engine.connect() as conn:
+                request.state.member = accounts.find_session(conn, request.cookies.get(COOKIE, ""), now())
+        return request.state.member
 
-    def csrf_for(cookie: str) -> str:
-        return _sign(token, f"csrf:{cookie}")[:32]
+    def csrf_for(request: Request) -> str:
+        return _sign(token, f"csrf:{request.cookies.get(COOKIE, '')}")[:32]
 
-    def require(request: Request, csrf: str | None = None) -> str:
-        c = session_ok(request)
-        if not c:
+    def require(request: Request, csrf: str | None = None, *, owner: bool = False,
+                temporary_ok: bool = False) -> Member:
+        """Every page and action goes through here. No rule met means no access."""
+        me = session(request)
+        if me is None:
             raise HTTPException(303, headers={"Location": "/admin/login"})
-        if csrf is not None and not hmac.compare_digest(csrf, csrf_for(c)):
+        if csrf is not None and not hmac.compare_digest(csrf.encode(), csrf_for(request).encode()):
             raise HTTPException(403, "bad CSRF token: reload the page")
-        return c
+        if me.temporary and not temporary_ok:
+            raise HTTPException(303, headers={"Location": "/admin/password"})
+        if owner and not me.owner:
+            raise HTTPException(404)
+        return me
 
-    def page(name: str, request: Request, **ctx) -> HTMLResponse:
-        c = session_ok(request) if token else None
-        html = _env.get_template(name).render(csrf=csrf_for(c) if c else "", channel=settings.channel,
+    def page(template: str, request: Request, /, **ctx) -> HTMLResponse:
+        me = session(request)
+        html = _env.get_template(template).render(me=me, csrf=csrf_for(request) if me else "", channel=settings.channel,
                                               local=local, tz=settings.tz, **ctx)
         return HTMLResponse(html, headers={**web.HEADERS, "Cache-Control": "no-store",
                                            "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer"})
 
+    def logged_in(request: Request, session_token: str, to: str = "/admin/") -> RedirectResponse:
+        resp = _to(to)
+        resp.set_cookie(COOKIE, session_token, max_age=accounts.SESSION_HOURS * 3600,
+                        httponly=True, samesite="strict", secure=request.url.scheme == "https", path="/admin")
+        return resp
+
+    def address(request: Request) -> str:
+        """Who is asking. On Render a visitor can fake X-Forwarded-For, but Cloudflare, which every
+        request there passes, always sets its own header. Elsewhere that header proves nothing."""
+        real = request.headers.get("cf-connecting-ip") if os.environ.get("RENDER") else None
+        return (real or (request.client.host if request.client else "?"))[:64]
+
     # --------------------------------------------------------------- login
     @r.get("/login", response_class=HTMLResponse)
     def login_form(request: Request):
-        if not token:
-            raise HTTPException(404)
-        return page("login.html", request, error=None)
+        if session(request):
+            return _to("/admin/")
+        with engine.connect() as conn:
+            if not accounts.any_member(conn):
+                return _to("/admin/setup")
+        return page("login.html", request, error=None, username="")
 
     @r.post("/login")
-    def login(request: Request, admin_token: str = Form(...)):
-        if not token:
-            raise HTTPException(404)
-        ip = request.client.host if request.client else "?"
-        fails[ip] = [t for t in fails[ip] if t > time.time() - LOCKOUT_S]
-        if len(fails[ip]) >= MAX_FAILS:
-            return page("login.html", request, error="Too many attempts. Try again in 15 minutes.")
-        if not hmac.compare_digest(admin_token.encode(), token.encode()):
-            fails[ip].append(time.time())
-            return page("login.html", request, error="Wrong token.")
-        fails.pop(ip, None)
-        exp = str(int(time.time()) + SESSION_HOURS * 3600)
-        resp = RedirectResponse("/admin/", status_code=303)
-        secure = request.url.scheme == "https"
-        resp.set_cookie(COOKIE, f"{exp}.{_sign(token, f'session:{exp}')}", max_age=SESSION_HOURS * 3600,
-                        httponly=True, samesite="strict", secure=secure, path="/admin")
+    def login(request: Request, username: str = Form(""), password: str = Form("")):
+        session(request)
+        who = accounts.clean_username(username)[:60]
+        if not (by_address.allow(address(request)) and by_account.allow(who)):
+            return page("login.html", request, error=LOCKED, username=who)
+        try:
+            resp = logged_in(request, accounts.log_in(engine, who, password, now()))
+        except AccountError as e:
+            if isinstance(e, accounts.Busy):
+                by_account.forgive(who)
+                by_address.forgive(address(request))
+            return page("login.html", request, error=str(e), username=who)
+        by_account.forgive(who, everything=True)
+        by_address.forgive(address(request))
         return resp
 
     @r.post("/logout")
     def logout(request: Request, csrf: str = Form(...)):
-        require(request, csrf)
-        resp = RedirectResponse("/admin/login", status_code=303)
+        require(request, csrf, temporary_ok=True)
+        with engine.begin() as conn:
+            accounts.end_session(conn, request.cookies.get(COOKIE, ""))
+        resp = _to("/admin/login")
         resp.delete_cookie(COOKIE, path="/admin")
         return resp
+
+    # The team token makes the first owner account. Later it only lets an owner who forgot the
+    # password choose a new one.
+    @r.get("/setup", response_class=HTMLResponse)
+    def setup_form(request: Request):
+        session(request)
+        with engine.connect() as conn:
+            return page("setup.html", request, first=not accounts.any_member(conn), error=None, name="", username="")
+
+    @r.post("/setup")
+    def setup(request: Request, admin_token: str = Form(""), name: str = Form(""), username: str = Form(""),
+              password: str = Form("")):
+        session(request)
+        username = accounts.clean_username(username)[:60]
+        with engine.connect() as conn:
+            first = not accounts.any_member(conn)
+        try:
+            if not by_address.allow(address(request)):
+                raise AccountError(LOCKED)
+            if not hmac.compare_digest(admin_token.encode(), token.encode()):
+                raise AccountError("Wrong team token.")
+            by_address.forgive(address(request))
+            with engine.begin() as conn:
+                if first:
+                    mid, _ = accounts.create(conn, name, username, "owner", now(), password)
+                    accounts.record(conn, None, "Created the first owner account", now(), note=" ".join(name.split()))
+                else:
+                    mid = conn.execute(sa.select(db.member.c.id).where(db.member.c.username == username)
+                                       .where(db.member.c.role == "owner").where(db.member.c.active)).scalar()
+                    if mid is None:
+                        raise AccountError("No owner has that username.")
+                    accounts.set_password(conn, mid, password)
+                    accounts.record(conn, None, "Set a new owner password", now(), note=username)
+                resp = logged_in(request, accounts.start_session(conn, mid, now()), "/admin/team" if first else "/admin/")
+        except AccountError as e:
+            return page("setup.html", request, first=first, error=str(e), name=name[:60], username=username)
+        by_account.forgive(username, everything=True)
+        return resp
+
+    @r.get("/password", response_class=HTMLResponse)
+    def password_form(request: Request):
+        require(request, temporary_ok=True)
+        return page("password.html", request, error=None)
+
+    @r.post("/password")
+    def change_password(request: Request, csrf: str = Form(...), current: str = Form(""), password: str = Form("")):
+        me = require(request, csrf, temporary_ok=True)
+        try:
+            if not by_change.allow(me.username):        # apart from logins: others can fail those on purpose
+                raise AccountError(LOCKED)
+            with engine.connect() as conn:
+                stored = accounts.get(conn, me.id)["password_hash"]
+            if not accounts.verify_password(current, stored):
+                raise AccountError("That is not your current password.")
+            by_change.forgive(me.username, everything=True)
+            if current == password:
+                raise AccountError("Choose a password you are not using now.")
+            with engine.begin() as conn:
+                accounts.set_password(conn, me.id, password, was=stored)
+                accounts.record(conn, me, "Changed their password", now())
+                return logged_in(request, accounts.start_session(conn, me.id, now()))
+        except AccountError as e:
+            return page("password.html", request, error=str(e))
+
+    # --------------------------------------------------------------- team (owners only)
+    def team_page(request: Request, **ctx) -> HTMLResponse:
+        with engine.connect() as conn:
+            return page("team.html", request, people=accounts.everyone(conn), log=accounts.history(conn), now=now(),
+                        **{"msg": None, "error": None, "fresh": None, "form": {}, **ctx})
+
+    def person(conn, member_id: int):
+        m = accounts.get(conn, member_id)
+        if m is None:
+            raise HTTPException(404)
+        return m
+
+    @r.get("/team", response_class=HTMLResponse)
+    def team(request: Request, msg: str | None = None):
+        require(request, owner=True)
+        return team_page(request, msg=msg)
+
+    @r.post("/team")
+    def add_person(request: Request, csrf: str = Form(...), name: str = Form(""), username: str = Form(""),
+                   role: str = Form("member")):
+        me = require(request, csrf, owner=True)
+        try:
+            with engine.begin() as conn:
+                mid, password = accounts.create(conn, name, username, role, now())
+                m = accounts.get(conn, mid)
+                accounts.record(conn, me, "Added an owner" if role == "owner" else "Added a member", now(), note=m["name"])
+        except AccountError as e:
+            return team_page(request, error=str(e), form={"name": name[:60], "username": username[:60], "role": role})
+        return team_page(request, fresh={"name": m["name"], "username": m["username"], "password": password})
+
+    @r.post("/team/{member_id}/reset")
+    def reset_person(request: Request, member_id: int, csrf: str = Form(...)):
+        me = require(request, csrf, owner=True)
+        if member_id == me.id:
+            return _to("/admin/password")
+        try:
+            with engine.begin() as conn:
+                m = person(conn, member_id)
+                password = accounts.reset_password(conn, member_id, now())
+                accounts.record(conn, me, "Gave a new temporary password", now(), note=m["name"])
+        except AccountError as e:
+            return team_page(request, error=str(e))
+        by_account.forgive(m["username"], everything=True)
+        return team_page(request, fresh={"name": m["name"], "username": m["username"], "password": password})
+
+    @r.post("/team/{member_id}/access")
+    def set_access(request: Request, member_id: int, csrf: str = Form(...), active: bool = Form(...)):
+        me = require(request, csrf, owner=True)
+        if member_id == me.id:
+            return team_page(request, error="You cannot remove your own access. Ask another owner.")
+        try:
+            with engine.begin() as conn:
+                m = person(conn, member_id)
+                accounts.change(conn, member_id, active=active)
+                accounts.record(conn, me, "Gave access back" if active else "Removed access", now(), note=m["name"])
+        except AccountError as e:
+            return team_page(request, error=str(e))
+        return _to("/admin/team?msg=" + quote(f"{m['name']} can log in again." if active else
+                                              f"{m['name']} is logged out and can no longer log in."))
+
+    @r.post("/team/{member_id}/role")
+    def set_role(request: Request, member_id: int, csrf: str = Form(...), role: str = Form(...)):
+        me = require(request, csrf, owner=True)
+        try:
+            with engine.begin() as conn:
+                m = person(conn, member_id)
+                accounts.change(conn, member_id, role=role)
+                accounts.record(conn, me, "Made an owner" if role == "owner" else "Made a member", now(), note=m["name"])
+        except AccountError as e:
+            return team_page(request, error=str(e))
+        if member_id == me.id:
+            return _to("/admin/")
+        return _to("/admin/team?msg=" + quote(f"{m['name']} is now {'an owner' if role == 'owner' else 'a member'}."))
 
     # --------------------------------------------------------------- dashboard
     @r.get("/", response_class=HTMLResponse)
@@ -149,11 +313,15 @@ def make_router(engine, settings: Settings, clock) -> APIRouter:
         return page("dashboard.html", request, **ctx)
 
     @r.post("/alerts/{alert_id}/ack")
-    def ack(request: Request, alert_id: int, csrf: str = Form(...), who: str = Form("team")):
-        require(request, csrf)
+    def ack(request: Request, alert_id: int, csrf: str = Form(...)):
+        me = require(request, csrf)
         with engine.begin() as conn:
-            acknowledge(conn, alert_id, who or "team", now())
-        return RedirectResponse(request.headers.get("referer") or "/admin/", status_code=303)
+            message = conn.execute(sa.select(db.alert.c.message).where(db.alert.c.id == alert_id)).scalar()
+            if message is None:
+                raise HTTPException(404)
+            acknowledge(conn, alert_id, me.name, now())
+            accounts.record(conn, me, "Marked an alert as done", now(), note=message)
+        return _to("/admin/")
 
     # --------------------------------------------------------------- plan
     def _plan(conn, plan_id):
@@ -173,18 +341,19 @@ def make_router(engine, settings: Settings, clock) -> APIRouter:
                                .order_by(db.outbound_message.c.id)).mappings().all()
             reps = conn.execute(sa.select(db.reply).where(db.reply.c.plan_id == plan_id)
                                 .order_by(db.reply.c.phase)).mappings().all()
+            log = accounts.history(conn, p)
         lang = p["language"] or "en"
         hourly = [(pd.Timestamp(ts), lvl, v) for ts, lvl, v in (p["detail"] or {}).get("hourly", [])]
-        return page("plan.html", request, p=p, outbound=out, replies=reps, hourly=hourly, msg=msg,
+        return page("plan.html", request, p=p, outbound=out, replies=reps, hourly=hourly, msg=msg, log=log,
                     draft=not language_reviewed(lang),
                     placeholder_voice=bool(p["voice_path"]) and is_placeholder_set(lang, settings.voice_dir))
 
     def _back(plan_id, msg):
-        return RedirectResponse(f"/admin/plans/{plan_id}?msg={msg}", status_code=303)
+        return _to(f"/admin/plans/{plan_id}?msg={quote(str(msg))}")
 
     @r.post("/plans/{plan_id}/text")
     def save_text(request: Request, plan_id: int, csrf: str = Form(...), message_text: str = Form(...)):
-        require(request, csrf)
+        me = require(request, csrf)
         with engine.begin() as conn:
             p = _plan(conn, plan_id)
             if p["status"] != "pending_review":
@@ -192,61 +361,69 @@ def make_router(engine, settings: Settings, clock) -> APIRouter:
             text = message_text.replace("\r\n", "\n").strip()[:3000]
             conn.execute(sa.update(db.plan).where(db.plan.c.id == plan_id)
                          .values(message_text=text, edited=text != p["message_text"] or p["edited"]))
+            if text != p["message_text"]:
+                accounts.record(conn, me, "Edited the message", now(), plan=p)
         return _back(plan_id, "Text saved.")
 
     @r.post("/plans/{plan_id}/approve")
-    def approve(request: Request, plan_id: int, csrf: str = Form(...), who: str = Form(...)):
-        require(request, csrf)
-        who = who.strip()[:40]
-        if not who:
-            return _back(plan_id, "Enter your initials to approve.")
+    def approve(request: Request, plan_id: int, csrf: str = Form(...)):
+        me = require(request, csrf)
         with engine.begin() as conn:
+            p = _plan(conn, plan_id)
             res = conn.execute(sa.update(db.plan).where(db.plan.c.id == plan_id)
                                .where(db.plan.c.status == "pending_review")
-                               .values(status="approved", approved_by=who, approved_ts=now()))
+                               .values(status="approved", approved_by=me.name, approved_ts=now()))
+            if res.rowcount:
+                accounts.record(conn, me, "Approved", now(), plan=p)
         return _back(plan_id, "Approved." if res.rowcount else "Not waiting for review.")
 
     @r.post("/plans/{plan_id}/reject")
-    def reject(request: Request, plan_id: int, csrf: str = Form(...), note: str = Form(""),
-               who: str = Form("")):
-        require(request, csrf)
+    def reject(request: Request, plan_id: int, csrf: str = Form(...), note: str = Form("")):
+        me = require(request, csrf)
         with engine.begin() as conn:
-            conn.execute(sa.update(db.plan).where(db.plan.c.id == plan_id)
-                         .where(db.plan.c.status.in_(("pending_review", "approved")))
-                         .values(status="rejected", review_note=note[:500] or None,
-                                 approved_by=who[:40] or None, approved_ts=now()))
-        return _back(plan_id, "Rejected: it will not be sent.")
+            p = _plan(conn, plan_id)
+            res = conn.execute(sa.update(db.plan).where(db.plan.c.id == plan_id)
+                               .where(db.plan.c.status.in_(("pending_review", "approved")))
+                               .values(status="rejected", review_note=note[:500] or None,
+                                       approved_by=me.name, approved_ts=now()))
+            if res.rowcount:
+                accounts.record(conn, me, "Withdrew" if p["status"] == "approved" else "Rejected", now(), plan=p, note=note)
+        return _back(plan_id, "Rejected: it will not be sent." if res.rowcount else "This plan can no longer be rejected.")
 
     @r.post("/plans/{plan_id}/send")
     def send_now(request: Request, plan_id: int, csrf: str = Form(...)):
-        require(request, csrf)
+        me = require(request, csrf)
         with engine.begin() as conn:
+            p = _plan(conn, plan_id)
             res = messaging.send_plan(conn, settings, plan_id, now())
+            accounts.record(conn, me, "Pressed send", now(), plan=p, note=str(res.get("status") or res.get("error")))
         return _back(plan_id, f"Send: {res.get('status') or res.get('error')}")
 
     @r.post("/plans/{plan_id}/forwarded")
-    def forwarded(request: Request, plan_id: int, csrf: str = Form(...), kind: str = Form("plan"),
-                  who: str = Form("team")):
-        require(request, csrf)
+    def forwarded(request: Request, plan_id: int, csrf: str = Form(...), kind: str = Form("plan")):
+        me = require(request, csrf)
         if kind not in ("plan", "voice", "post_shift"):
             raise HTTPException(400)
         with engine.begin() as conn:
             p = _plan(conn, plan_id)
             if p["status"] not in ("approved", "sent"):
                 return _back(plan_id, "Approve the plan before forwarding it.")
-            messaging.mark_forwarded(conn, plan_id, kind, now(), who or "team")
-        return _back(plan_id, "Marked as forwarded.")
+            messaging.mark_forwarded(conn, plan_id, kind, now(), me.name)
+            accounts.record(conn, me, "Asked how the shift went" if kind == "post_shift" else "Forwarded it", now(), plan=p)
+        return _back(plan_id, "Marked as asked." if kind == "post_shift" else "Marked as forwarded.")
 
     @r.post("/plans/{plan_id}/reply")
     def log_reply(request: Request, plan_id: int, csrf: str = Form(...), phase: str = Form(...),
                   value: str = Form(...), reason: str = Form("")):
-        require(request, csrf)
+        me = require(request, csrf)
         with engine.begin() as conn:
-            _plan(conn, plan_id)
+            p = _plan(conn, plan_id)
             try:
                 messaging.record_reply(conn, plan_id, phase, value, now(), reason=reason.strip(), source="manual")
             except ValueError as e:
                 return _back(plan_id, str(e))
+            when, answer = "evening before" if phase == "pre" else "after the shift", "yes" if value == "ok" else "no"
+            accounts.record(conn, me, "Saved the site’s reply", now(), plan=p, note=f"{when}: {answer}")
         return _back(plan_id, "Reply logged.")
 
     @r.get("/media/{plan_id}/{kind}")

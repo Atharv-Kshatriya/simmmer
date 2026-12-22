@@ -1,6 +1,7 @@
 """Shared test helpers: a small site with one approved plan, and settings for tests."""
 import dataclasses
 import datetime as dt
+import re
 
 import pandas as pd
 import sqlalchemy as sa
@@ -37,3 +38,13 @@ def add_plan(conn, site_id="K-01", for_date=dt.date(2027, 3, 2), status="approve
         hot_window="x", lines=["heavy_before", "rest_high", "water"], detail=detail, language=lang,
         message_text="Heat plan for tomorrow\nKitchen\n\nHigh heat, 12:30 PM–3:30 PM\n• Heavy work before 12:30 PM",
         status=status, edited=False, chart_path=chart_path, voice_path=voice_path)).inserted_primary_key[0]
+
+
+PASSWORD = "copper kettle on tiles"
+
+
+def log_in(client, token, username="asha", name="Asha Rao"):
+    """Create the owner with the team token (first call only) and log in. Returns the CSRF token."""
+    client.post("/admin/setup", data={"admin_token": token, "name": name, "username": username, "password": PASSWORD})
+    page = client.get("/admin/").text
+    return re.search(r'name="csrf" value="([0-9a-f]+)"', page).group(1)

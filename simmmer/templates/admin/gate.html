@@ -1,0 +1,30 @@
+{% macro secret(id, name, label, auto, hint=None, focus=False) %}
+      <label for="{{ id }}">{{ label }}</label>
+      <div class="field">
+        <input id="{{ id }}" type="password" name="{{ name }}" autocomplete="{{ auto }}" required{% if auto == "new-password" %} minlength="10" maxlength="128"{% endif %}{% if hint %} aria-describedby="{{ id }}-h"{% endif %}{% if focus %} autofocus{% endif %}>
+        <button type="button" data-show="{{ id }}" aria-pressed="false" aria-label="Show or hide: {{ label }}">Show</button>
+      </div>
+      {% if hint %}<p class="hint" id="{{ id }}-h">{{ hint }}</p>{% endif %}
+{% endmacro -%}
+{% macro line(id, name, label, value="", auto="off", hint=None, focus=False) %}
+      <label for="{{ id }}">{{ label }}</label>
+      <div class="field"><input id="{{ id }}" type="text" name="{{ name }}" value="{{ value }}" autocomplete="{{ auto }}"{% if name == "username" %} autocapitalize="none" spellcheck="false"{% endif %}{% if hint %} aria-describedby="{{ id }}-h"{% endif %} required{% if focus %} autofocus{% endif %}></div>
+      {% if hint %}<p class="hint" id="{{ id }}-h">{{ hint }}</p>{% endif %}
+{% endmacro -%}
+{% macro problem(error) %}{% if error %}<div class="err" role="alert">{{ error }}</div>{% endif %}{% endmacro -%}
+{% set RULES = "At least 10 characters. Three or four unrelated words work well." -%}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>{% block title %}Team login · Simmmer{% endblock %}</title>
+<meta name="robots" content="noindex">
+{% include "head.html" %}
+</head>
+<body class="gate">
+<div class="view" aria-hidden="true"><img src="{{ static }}/photo/counter.webp?v={{ v }}" alt=""></div>
+<main class="in">
+  <a class="brand" href="/" aria-label="Simmmer home">{% from "logo.html" import logo %}{{ logo() }}</a>
+  <div>{% block form %}{% endblock %}</div>
+</main>
+</body>
+</html>

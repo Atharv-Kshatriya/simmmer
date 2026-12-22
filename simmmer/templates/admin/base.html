@@ -5,6 +5,10 @@
 {% macro level(l) %}<span class="lv lv-{{ l }}">{{ LEVEL.get(l, l) }}</span>{% endmacro -%}
 {% macro status(s) %}<span class="st st-{{ s }}">{{ STATUS.get(s, s.replace("_", " ")) }}</span>{% endmacro -%}
 {% macro photo(kind) %}{{ static }}/photo/{{ PHOTO.get(kind, "street") }}.webp?v={{ v }}{% endmacro -%}
+{% macro history(rows) %}
+{% if rows %}<ol class="log">{% for a in rows %}<li><time>{{ local(a.ts).strftime("%d %b, %H:%M") }}</time><p><strong>{{ a.who }}</strong> {{ a.action[0]|lower }}{{ a.action[1:] }}{% if a.note %}: {{ a.note }}{% endif %}</p></li>{% endfor %}</ol>
+{% else %}<p class="muted">Nothing yet.</p>{% endif %}
+{% endmacro -%}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -18,6 +22,7 @@
   <div class="top">
     <a class="brand" href="/admin/" aria-label="Simmmer, all plans">{{ logo() }}</a>
     <span class="sp"></span>
+    {% if me %}<nav aria-label="Account">{% if me.owner %}<a href="/admin/team">Team</a>{% endif %}<a class="me" href="/admin/password" aria-label="{{ me.name }}, change your password">{{ me.name }}</a></nav>{% endif %}
     {% if csrf %}<form method="post" action="/admin/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Log out</button></form>{% endif %}
   </div>
   {% block sill %}{% endblock %}

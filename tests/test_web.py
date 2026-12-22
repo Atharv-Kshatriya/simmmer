@@ -5,7 +5,7 @@ import re
 import pandas as pd
 from fastapi.testclient import TestClient
 
-from helpers import settings
+from helpers import log_in, settings
 from simmmer import scoreboard, web
 from simmmer.api import create_app
 
@@ -30,8 +30,8 @@ def test_landing_links_only_to_pages_that_exist(engine, tmp_path):
 def test_every_page_runs_only_our_own_scripts(engine, tmp_path):
     c = client(engine, tmp_path, admin_token=TOKEN, single_process=True)
     pages = [c.get("/"), c.get("/admin/login"), c.get("/scoreboard")]
-    c.post("/admin/login", data={"admin_token": TOKEN})
-    pages.append(c.get("/admin/"))
+    log_in(c, TOKEN)
+    pages += [c.get("/admin/"), c.get("/admin/team"), c.get("/admin/password"), c.get("/admin/setup")]
     for p in pages:
         assert p.headers["content-security-policy"] == web.CSP
         assert not re.search(r"<script(?![^>]*\ssrc=)|\son\w+=|{{|{%", p.text)      # nothing inline

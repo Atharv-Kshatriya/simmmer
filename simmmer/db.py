@@ -5,9 +5,9 @@ Conventions
 * Every timestamp column holds a **naive UTC** datetime. Convert at the edges with
   :func:`to_utc_naive` / :func:`utc_index`.
 * Works on SQLite (development, tests) and PostgreSQL (production).
-* The only personal data is the shift-setter's phone number, in ``contact``: encrypted with a
-  key held outside the database (``SIMMMER_CONTACT_KEY``), plus a keyed hash for lookups.
-  Nothing else here identifies a person.
+* Personal data: the shift-setter's phone number, in ``contact``, encrypted with a key held outside
+  the database (``SIMMMER_CONTACT_KEY``) plus a keyed hash for lookups; and the names of our own
+  team in ``member`` and ``activity``. Nothing here identifies a worker.
 * There are no migrations yet: ``init_db`` creates missing tables only. Add Alembic before the
   first schema change on a database holding real pilot data.
 """
@@ -185,6 +185,42 @@ alert = sa.Table(
     sa.Column("ts", sa.DateTime, nullable=False),
     sa.Column("ack_ts", sa.DateTime),
     sa.Column("ack_by", sa.String),
+)
+
+member = sa.Table(
+    # Our own team: who may log in to the review screen. See accounts.py.
+    "member", metadata,
+    sa.Column("id", sa.Integer, primary_key=True, autoincrement=True),
+    sa.Column("username", sa.String, nullable=False, unique=True),     # lower case
+    sa.Column("name", sa.String, nullable=False),                      # shown on the plans they approve
+    sa.Column("role", sa.String, nullable=False),                      # owner | member
+    sa.Column("active", sa.Boolean, nullable=False, default=True),
+    sa.Column("password_hash", sa.String, nullable=False),             # scrypt
+    sa.Column("temp_until", sa.DateTime),     # set: the password is temporary, valid until then
+    sa.Column("created_ts", sa.DateTime, nullable=False),
+    sa.Column("last_login_ts", sa.DateTime),
+)
+
+member_session = sa.Table(
+    "member_session", metadata,
+    sa.Column("token_hash", sa.String, primary_key=True),              # SHA-256 of the cookie
+    sa.Column("member_id", sa.Integer, sa.ForeignKey("member.id"), nullable=False, index=True),
+    sa.Column("created_ts", sa.DateTime, nullable=False),
+    sa.Column("expires_ts", sa.DateTime, nullable=False),
+)
+
+activity = sa.Table(
+    # Who did what in the review screen. Rows are only ever added.
+    "activity", metadata,
+    sa.Column("id", sa.Integer, primary_key=True, autoincrement=True),
+    sa.Column("ts", sa.DateTime, nullable=False),
+    sa.Column("member_id", sa.Integer, sa.ForeignKey("member.id")),    # empty: done with the team token
+    sa.Column("who", sa.String, nullable=False),
+    sa.Column("action", sa.String, nullable=False),
+    sa.Column("site_id", sa.String, sa.ForeignKey("site.site_id")),    # with for_date: the plan, if about one
+    sa.Column("for_date", sa.Date),
+    sa.Column("note", sa.Text),
+    sa.Index("ix_activity_plan", "site_id", "for_date"),
 )
 
 closure = sa.Table(

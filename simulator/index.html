@@ -3,71 +3,72 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Simmmer logger simulator</title>
+<title>Inside the Simmmer logger</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23c42a10'/%3E%3Cg transform='translate%282.5 10.81%29 scale%280.05079%29'%3E%3Cg fill='none' stroke-width='47.6'%3E%3Cpath stroke='%23fff' d='M23.8 204.1V64.8A41 41 0 0 1 105.8 64.8V141.95A38.45 38.45 0 0 0 182.7 141.95V77.15A53.35 53.35 0 0 1 289.4 77.15V142.1A38.3 38.3 0 0 0 327.7 180.4'/%3E%3Cpath stroke='%23ffb02e' d='M327.7 180.4A38.3 38.3 0 0 0 366 142.1V94.75A70.95 70.95 0 0 1 507.9 94.75V204.1'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E">
 <meta name="claude:search" content="Interactive working model of a low-cost workplace heat logger: an ESP32 with a black globe, a shielded air sensor, an SD card and Wi-Fi uploads, installed beside a kitchen stove. You run the day at any speed, watch the wiring light up as the firmware reads sensors and uploads, and inject faults such as Wi-Fi outages or power cuts. Also called a digital twin, hardware simulator or device emulator, with a serial monitor, SD card browser and server view.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;
---bg:light-dark(#ffffff,#121416);--ink:light-dark(#14181b,#eef1f3);--mute:light-dark(#56616a,#a3adb4);
---line:light-dark(#dde2e6,#2b3237);--panel:light-dark(#f3f5f6,#1a1f22);
---scene:#1e2429;--scene2:#272f35;--sink:#eef1f3;--smute:#9fb0bb;
---red:#d7301f;--normal:#2e7d32;--caution:#f2a900;--high:#c62828;--ok:#2e9b45;--blue:#3b8fd9}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;
+--bg:#fff;--ink:#24120b;--mute:#6e5a52;--line:#e0d6d2;--panel:#f7f5f4;
+--scene:#4d1c0e;--scene2:rgba(255,255,255,.11);--sink:#fff;--smute:#ecd2c4;--edge:rgba(255,255,255,.3);
+--red:#c42a10;--normal:#2f8a4c;--caution:#f0a11e;--high:#d5281c;--ok:#2f8a4c;--blue:#1f6feb}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 "Anek Latin","Nirmala UI",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{line-height:1.08;margin:0}
-h1{font-size:clamp(30px,4vw,46px);font-weight:800;letter-spacing:-.01em}
-h2{font-size:clamp(24px,3vw,34px);font-weight:800}
-h3{font-size:17px;font-weight:600}
+h1{font-size:clamp(38px,5vw,72px);font-weight:700;letter-spacing:-.02em}
+h2{font-size:clamp(30px,3.8vw,52px);font-weight:700;letter-spacing:-.02em}
+h3{font-size:20px;font-weight:700}
 p{margin:.4em 0 0;max-width:70ch}
 .band{padding-block:clamp(24px,3.5vw,56px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
-.scene-band{background:var(--scene);color:var(--sink)}
+.scene-band{background:linear-gradient(#a3200a,#6d1d0c 46%,#4d1c0e);color:var(--sink);padding-top:26px}
 .scene-band p,.scene-band .mute{color:var(--smute)}
 .mute{color:var(--mute)}
-small,.small{font-size:13px}
+small,.small{font-size:15px}
+.home{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:clamp(26px,4vw,54px)}.home a{color:#fff;font-weight:600;text-underline-offset:.2em}.home a:first-child{display:flex}.logo{height:27px;width:auto}
 .top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
-.clock{font:600 18px/1.2 Archivo,sans-serif}
+.clock{font:600 18px/1.2 "Anek Latin",sans-serif}
 .clock b{font-size:28px;font-weight:800;display:block}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px}
 button,select,input[type=range]{font:inherit}
-button,select{min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 14px;cursor:pointer}
-.scene-band button,.scene-band select{background:var(--scene2);border-color:#3a444b;color:var(--sink)}
+button,select{min-height:44px;border-radius:6px;border:1.5px solid var(--line);background:var(--panel);font-weight:600;color:var(--ink);padding:0 14px;cursor:pointer}
+.scene-band button,.scene-band select{background:var(--scene2);border-color:var(--edge);color:var(--sink)}.scene-band option{color:var(--ink)}
+.scene-band button:hover{background:rgba(255,255,255,.2)}.scene-band button[aria-pressed=true],.scene-band button.primary{background:#ffb02e;border-color:#ffb02e;color:var(--ink);font-weight:700}
 button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 button.primary{background:var(--red);border-color:var(--red);color:#fff;font-weight:600;min-width:96px}
-.seg{display:inline-flex;border-radius:8px;overflow:hidden;border:1px solid #3a444b}
+.seg{display:inline-flex;border-radius:8px;overflow:hidden;border:1px solid var(--edge)}
 .seg button{border:0;border-radius:0;min-width:52px;padding:0 10px}
 .grid{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:20px;margin-top:18px}
 @media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
 svg{display:block;max-width:100%;height:auto}
-.scene{border-radius:12px;overflow:hidden;background:#2a3238}
+.scene{border-radius:12px;overflow:hidden;background:#241510}
 .read{display:grid;gap:12px;align-content:start}
 .big{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
-.big b{font-size:clamp(48px,7vw,76px);font-weight:800;line-height:1}
-.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 12px;font-weight:600;font-size:14px;color:#fff}
-.chip.normal{background:var(--normal)}.chip.caution{background:var(--caution);color:#1b1400}.chip.high{background:var(--high)}.chip.none{background:#59646c}
+.big b{font-size:clamp(56px,7.4vw,96px);font-weight:700;line-height:.95;letter-spacing:-.03em}
+.chip{display:inline-flex;align-items:center;gap:8px;border-radius:7px;padding:4px 12px 3px;font-weight:700;font-size:17px;background:#fff;color:var(--ink)}
+.chip::before{content:"";width:14px;height:14px;flex:none;border-radius:50%;background:#8d7c74}.chip.normal::before{background:var(--normal)}.chip.caution::before{background:var(--caution);border-radius:0;clip-path:polygon(50% 4%,100% 96%,0 96%)}.chip.high::before{background:var(--high);border-radius:2px}
 .kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .kv div{background:var(--scene2);border-radius:8px;padding:8px 10px}
-.kv span{display:block;font-size:13px;color:var(--smute)}
-.kv strong{font-size:20px}
-.status{background:var(--scene2);border-radius:8px;padding:10px 12px;display:grid;gap:4px;font-size:14px}
+.kv span{display:block;font-size:15px;color:var(--smute)}
+.kv strong{font-size:24px;line-height:1.2}
+.status{background:var(--scene2);border-radius:8px;padding:10px 12px;display:grid;gap:4px;font-size:16px}
 .status div{display:flex;justify-content:space-between;gap:10px}
 .status em{font-style:normal;color:var(--smute)}
 .faults{margin-top:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.faults label{display:grid;gap:4px;font-size:13px;color:var(--smute)}
+.faults label{display:grid;gap:4px;font-size:15px;color:var(--smute)}
 .faults select,.faults button{width:100%}
 .presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.presets button{font-size:14px}
-.note{font-size:13px;color:var(--smute);margin-top:10px}
+.presets button{font-size:16px}
+.note{font-size:15px;color:var(--smute);margin-top:10px}
 .two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;margin-top:18px}
 @media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
 .panel{background:var(--panel);border-radius:12px;padding:14px 16px}
 .steps{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px}
-.steps li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:6px 8px;border-radius:6px;font-size:14px}
+.steps li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:6px 8px;border-radius:6px;font-size:16px}
 .steps li.on{background:var(--red);color:#fff}
 .steps li.skip{color:var(--mute);text-decoration:line-through}
 .steps li .ms{font-variant-numeric:tabular-nums;color:var(--mute)}
@@ -78,7 +79,7 @@ svg{display:block;max-width:100%;height:auto}
 .cur i.rf{background:var(--blue)}
 .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:18px}
 figure{margin:0}
-figcaption{font-size:13px;color:var(--mute);margin-top:6px}
+figcaption{font-size:15px;color:var(--mute);margin-top:6px}
 .circwrap{overflow-x:auto}
 @media(max-width:600px){.circwrap svg{width:680px;max-width:none}}
 .circ .w{stroke:currentColor;opacity:.45;stroke-width:2;fill:none}
@@ -86,16 +87,16 @@ figcaption{font-size:13px;color:var(--mute);margin-top:6px}
 .circ .w.rf.on{stroke:var(--blue)}
 .circ .part{fill:var(--panel);stroke:currentColor;stroke-width:1.5}
 .circ .part.off{stroke-dasharray:5 4;opacity:.5}
-.circ text{fill:currentColor;font:12px Archivo,sans-serif}
+.circ text{fill:currentColor;font:12px "Anek Latin",sans-serif}
 .circ .t{font-weight:600;font-size:13px}
 .circ .pin{font-size:11px}
-.serial{background:#0f1315;color:#cfe3d6;font:13px/1.5 "JetBrains Mono",ui-monospace,monospace;border-radius:10px;padding:10px 12px;height:300px;overflow:auto;white-space:pre}
-.serial .row{color:#8ea596}.serial .warn{color:#ffcf5c}.serial .err{color:#ff8a7a}.serial .boot{color:#8fd3ff}.serial .ok{color:#7be08e}
+.serial{background:#24120b;color:#f1e3da;font:13px/1.5 "JetBrains Mono",ui-monospace,monospace;border-radius:10px;padding:10px 12px;height:300px;overflow:auto;white-space:pre}
+.serial .row{color:#c3a99b}.serial .warn{color:#ffcf5c}.serial .err{color:#ff8a7a}.serial .boot{color:#8fd3ff}.serial .ok{color:#7be08e}
 .files{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .files button{font-size:13px;min-height:36px}
-.filebox{background:#0f1315;color:#cfe3d6;font:12.5px/1.5 "JetBrains Mono",ui-monospace,monospace;border-radius:10px;padding:10px 12px;margin-top:8px;height:170px;overflow:auto;white-space:pre}
+.filebox{background:#24120b;color:#f1e3da;font:12.5px/1.5 "JetBrains Mono",ui-monospace,monospace;border-radius:10px;padding:10px 12px;margin-top:8px;height:170px;overflow:auto;white-space:pre}
 .chart{width:100%;margin-top:8px}
-.chart text{font:12px Archivo,sans-serif;fill:var(--mute)}
+.chart text{font:12px "Anek Latin",sans-serif;fill:var(--mute)}
 .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mute);margin-top:6px}
 .legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}
 .hours{display:grid;gap:4px;margin-top:10px}
@@ -106,12 +107,10 @@ figcaption{font-size:13px;color:var(--mute);margin-top:6px}
 .fill.caution{background:repeating-linear-gradient(45deg,var(--caution) 0 6px,#ffd45c 6px 9px)}
 .fill.high{background:repeating-linear-gradient(45deg,var(--high) 0 5px,#e2574f 5px 8px),var(--high)}
 .fill.sparse{background:repeating-linear-gradient(90deg,#8a959c 0 3px,transparent 3px 7px)}
-.msg{background:#e7f6e9;color:#13261a;border-radius:12px 12px 12px 4px;padding:12px 14px;white-space:pre-wrap;font-size:15px;max-width:440px;box-shadow:0 1px 0 rgba(0,0,0,.12)}
-:root[data-theme=dark] .msg{background:#1f3b29;color:#e5f5ea}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .msg{background:#1f3b29;color:#e5f5ea}}
+.msg{background:#eadfd8;color:var(--ink);border-radius:12px 12px 12px 4px;padding:12px 14px;white-space:pre-wrap;font-size:15px;max-width:440px;box-shadow:0 1px 0 rgba(0,0,0,.12)}
 .board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
 .board div{border:2px solid var(--line);border-radius:10px;padding:10px;text-align:center;font-weight:600;font-size:14px;opacity:.35}
-.board div.cur{opacity:1;border-color:var(--ink)}
+.board div.cur{display:block;height:auto;margin:0;opacity:1;border-color:var(--ink)}
 .board svg{margin:0 auto 6px;width:44px;height:44px}
 .log{display:grid;gap:6px;margin-top:10px;font-size:13px}
 .log div{display:grid;grid-template-columns:62px minmax(0,1fr);gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
@@ -120,7 +119,7 @@ figcaption{font-size:13px;color:var(--mute);margin-top:6px}
 .alerts li{border-left:4px solid var(--caution);padding:4px 10px;background:var(--panel);font-size:14px}
 .alerts li.bad{border-color:var(--high)}
 .alerts li.fine{border-color:var(--ok)}
-table{border-collapse:collapse;width:100%;font-size:14px}
+table{border-collapse:collapse;width:100%;font-size:16px}
 th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-weight:600;color:var(--mute)}
 td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -141,9 +140,10 @@ tfoot td{font-weight:800;border-bottom:0}
 
 <section class="band scene-band">
 <div class="wrap">
+  <div class="home"><a href="https://simmmer.onrender.com/" aria-label="Simmmer home"><svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1733.6 204.2" role="img" aria-label="Simmmer"><g fill="none" stroke-width="47.6"><path stroke="currentColor" d="M23.8 204.1V64.8A41 41 0 0 1 105.8 64.8V141.95A38.45 38.45 0 0 0 182.7 141.95V77.15A53.35 53.35 0 0 1 289.4 77.15V142.1A38.3 38.3 0 0 0 327.7 180.4"/><path stroke="#ffb02e" d="M327.7 180.4A38.3 38.3 0 0 0 366 142.1V94.75A70.95 70.95 0 0 1 507.9 94.75V204.1"/></g><path fill="currentColor" d="M775.4 0.3C788.9 0.3 800.0 11.3 800.0 24.8C800.0 38.4 788.9 49.4 775.4 49.4C761.8 49.4 750.8 38.4 750.8 24.8C750.8 11.3 761.8 0.3 775.4 0.3ZM728.1 37.8L701.5 65.2C691.4 55.8 683.1 49.2 668.6 49.2C658.4 49.2 646.3 53.2 646.3 65.3C646.3 75.3 656.5 79.3 664.1 82.2L690.5 92.2C715.4 101.6 732.2 119.0 732.2 146.8C732.2 183.7 701.4 204.0 666.6 204.0C639.7 204.0 613.6 193.6 598.6 170.6L628.6 144.6C639.5 156.2 651.5 164.8 668.1 164.8C678.5 164.8 689.9 161.1 689.9 148.8C689.9 138.0 679.9 133.0 671.1 129.8L648.1 121.6C623.3 112.6 604.7 94.7 604.7 66.8C604.7 30.2 633.9 9.4 668.1 9.4C693.0 9.4 712.5 18.3 728.1 37.8ZM1012.8 124.3L1012.8 200.6L974.3 200.6L974.3 128.3C974.3 117.0 972.0 101.8 957.6 101.8C942.3 101.8 938.5 117.8 938.5 130.3L938.5 200.6L900.4 200.6L900.4 128.3C900.4 117.1 898.3 101.8 883.6 101.8C867.1 101.8 865.3 119.0 865.3 131.3L865.3 200.6L825.8 200.6L825.8 123.3C825.8 87.4 846.5 64.4 883.1 64.4C901.6 64.4 914.4 70.3 926.1 84.7C936.9 71.9 946.8 65.1 964.1 65.1C999.3 65.1 1012.8 92.6 1012.8 124.3ZM1242.3 125.3L1242.3 200.6L1203.0 200.6L1203.0 131.3C1203.0 118.2 1201.3 101.8 1184.1 101.8C1165.8 101.8 1162.1 120.8 1162.1 135.3L1162.1 200.6L1122.9 200.6L1122.9 129.3C1122.9 115.5 1119.7 101.8 1103.1 101.8C1085.0 101.8 1082.1 119.6 1082.1 133.5L1082.1 200.6L1042.4 200.6L1042.4 123.3C1042.4 84.3 1066.2 64.4 1104.1 64.4C1123.5 64.4 1140.1 70.1 1152.1 86.0C1162.7 72.3 1175.0 65.0 1192.6 65.0C1228.7 65.0 1242.3 92.9 1242.3 125.3ZM1472.2 121.5L1472.2 200.6L1432.5 200.6L1432.5 129.3C1432.5 116.8 1430.2 101.7 1414.1 101.7C1397.1 101.7 1391.9 117.8 1391.9 132.3L1391.9 200.6L1352.5 200.6L1352.5 129.3C1352.5 115.8 1349.6 101.8 1333.1 101.8C1314.0 101.8 1311.3 119.6 1311.3 134.3L1311.3 200.6L1271.9 200.6L1271.9 124.3C1271.9 85.9 1295.2 64.5 1333.1 64.5C1353.6 64.5 1368.8 70.0 1382.1 85.9C1392.3 71.9 1405.1 64.9 1422.6 64.9C1456.6 64.9 1472.2 90.2 1472.2 121.5ZM1626.1 144.7L1533.0 144.7C1535.2 161.1 1549.2 168.1 1564.6 168.1C1578.5 168.1 1586.3 162.5 1596.3 153.7L1623.7 172.9C1612.7 193.4 1587.2 203.8 1564.6 203.8C1523.7 203.8 1494.3 175.9 1494.3 135.3C1494.3 95.4 1522.2 65.1 1562.6 65.1C1608.6 65.1 1632.5 100.9 1626.1 144.7ZM1733.5 68.3L1733.5 107.5C1704.5 102.2 1690.3 111.3 1690.3 141.3L1690.3 200.6L1650.9 200.6L1650.9 68.1L1690.3 68.1L1690.3 84.1C1701.8 69.0 1715.3 64.0 1733.5 68.3ZM755.7 68.1L795.2 68.1L795.2 200.6L755.7 200.6L755.7 68.1ZM1534.1 118.8L1587.1 118.8C1587.8 105.6 1573.8 98.3 1562.1 98.3C1549.5 98.3 1536.0 105.6 1534.1 118.8Z"/></svg></a><a href="/">3D tour</a></div>
   <div class="top">
     <div>
-      <h1>Simmmer logger simulator</h1>
+      <h1>Inside one logger</h1>
       <p>One logger beside a kitchen stove, running firmware 1.0.0 minute by minute. Change the speed, break things, and watch what the device, the SD card and the server do.</p>
     </div>
     <div class="clock" aria-live="off"><b id="clk">--:--</b><span id="clkd">Tuesday 2 Mar 2027 · IST</span></div>
@@ -162,7 +162,7 @@ tfoot td{font-weight:800;border-bottom:0}
     <div class="scene">
       <svg id="scene" viewBox="0 0 900 540" role="img" aria-label="The logger installed beside a gas range: black globe and air sensor shield at 1.1 metres on a stand, electronics box lower down, Wi-Fi router on the wall">
         <defs>
-          <linearGradient id="gWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a444c"/><stop offset="1" stop-color="#2c343a"/></linearGradient>
+          <linearGradient id="gWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b2f25"/><stop offset="1" stop-color="#33201a"/></linearGradient>
           <linearGradient id="gSteel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9d1d6"/><stop offset="1" stop-color="#7f8a91"/></linearGradient>
           <linearGradient id="gPot" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7d878e"/><stop offset=".45" stop-color="#d8dee2"/><stop offset="1" stop-color="#6b757c"/></linearGradient>
           <linearGradient id="gFlame" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#2f7bff"/><stop offset=".35" stop-color="#ff8a1f"/><stop offset="1" stop-color="#ffd84a"/></linearGradient>
@@ -171,7 +171,7 @@ tfoot td{font-weight:800;border-bottom:0}
           <linearGradient id="gBox" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9dde0"/><stop offset="1" stop-color="#9aa3a9"/></linearGradient>
           <linearGradient id="gPlate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#c9d0d5"/></linearGradient>
           <linearGradient id="gFloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4038"/><stop offset="1" stop-color="#2e2823"/></linearGradient>
-          <pattern id="tiles" width="40" height="30" patternUnits="userSpaceOnUse"><path d="M0 0H40M0 0V30" stroke="#47525a" stroke-width="1"/></pattern>
+          <pattern id="tiles" width="40" height="30" patternUnits="userSpaceOnUse"><path d="M0 0H40M0 0V30" stroke="#5d3d31" stroke-width="1"/></pattern>
         </defs>
         <!-- wall and floor -->
         <rect width="900" height="470" fill="url(#gWall)"/>

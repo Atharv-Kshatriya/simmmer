@@ -2,8 +2,9 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "",
-  "buildCommand": "rm -rf dist && mkdir -p dist/engineering && cp 3d/index.html dist/index.html && cp index.html dist/engineering/index.html",
+  "buildCommand": "rm -rf dist && mkdir -p dist/engineering && cp 3d/index.html dist/index.html && cp -r 3d/rooms dist/rooms && cp index.html dist/engineering/index.html",
   "outputDirectory": "dist",
+  "headers": [{ "source": "/rooms/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }] }],
   "cleanUrls": true,
   "trailingSlash": false
 }

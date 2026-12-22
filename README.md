@@ -63,7 +63,7 @@ Then open http://127.0.0.1:8000/admin.
 
 ## Logger simulators in the browser
 
-`simulator/3d/index.html` is the 3D site view: a hotel kitchen, bakery, laundry and forging workshop, each with a logger you can open up. `simulator/index.html` is the engineering view of one logger. Both are single HTML files with no build step; they follow firmware 1.0.0 and show simulated readings only.
+`simulator/3d/index.html` is the 3D site view: a hotel kitchen, bakery, laundry and forging workshop, each with a logger you can open up. `simulator/index.html` is the engineering view of one logger. Neither needs a build step; they follow firmware 1.0.0 and show simulated readings only. The 3D page loads its rooms from `simulator/3d/rooms`, so open it through a web server: `python -m http.server 8124` in `simulator/3d`, then http://127.0.0.1:8124.
 
 They are live at https://simmmer-site.vercel.app (3D view) and https://simmmer-site.vercel.app/engineering. To deploy a change, from the `simulator` folder:
 

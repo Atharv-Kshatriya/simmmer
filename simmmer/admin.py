@@ -50,6 +50,10 @@ def make_router(engine, settings: Settings, clock) -> APIRouter:
     def local_today() -> dt.date:
         return pd.Timestamp(now()).tz_localize("UTC").tz_convert(settings.tz).date()
 
+    def local(t) -> pd.Timestamp:
+        """A stored UTC time on the clock of the team that reads it."""
+        return pd.Timestamp(t).tz_localize("UTC").tz_convert(settings.tz)
+
     def session_ok(request: Request) -> str | None:
         if not token:
             raise HTTPException(404)
@@ -72,7 +76,8 @@ def make_router(engine, settings: Settings, clock) -> APIRouter:
 
     def page(name: str, request: Request, **ctx) -> HTMLResponse:
         c = session_ok(request) if token else None
-        html = _env.get_template(name).render(csrf=csrf_for(c) if c else "", channel=settings.channel, **ctx)
+        html = _env.get_template(name).render(csrf=csrf_for(c) if c else "", channel=settings.channel,
+                                              local=local, tz=settings.tz, **ctx)
         return HTMLResponse(html, headers={**web.HEADERS, "Cache-Control": "no-store",
                                            "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer"})
 
@@ -113,14 +118,21 @@ def make_router(engine, settings: Settings, clock) -> APIRouter:
     @r.get("/", response_class=HTMLResponse)
     def dashboard(request: Request, date: str | None = None):
         require(request)
-        day = dt.date.fromisoformat(date) if date else local_today() + dt.timedelta(days=1)
+        day = local_today() + dt.timedelta(days=1)
+        if date:
+            try:
+                day = dt.date.fromisoformat(date)
+            except ValueError:
+                raise HTTPException(404, "not a date") from None
         with engine.connect() as conn:
             plans = conn.execute(
                 sa.select(db.plan.c.id, db.plan.c.site_id, db.plan.c.level_max, db.plan.c.status,
                           db.plan.c.language, db.plan.c.voice_path, db.plan.c.approved_by,
-                          db.site.c.alias)
+                          db.site.c.alias, db.site.c.site_type)
                 .join(db.site, db.site.c.site_id == db.plan.c.site_id)
                 .where(db.plan.c.for_date == day).order_by(db.site.c.alias)).mappings().all()
+            order = {"high": 0, "caution": 1}          # plans to review first, hottest first
+            plans = sorted(plans, key=lambda p: (p["status"] != "pending_review", order.get(p["level_max"], 2)))
             replies = defaultdict(dict)
             for rp in conn.execute(sa.select(db.reply).where(db.reply.c.plan_id.in_([p["id"] for p in plans]))):
                 replies[rp.plan_id][rp.phase] = rp.value
@@ -145,7 +157,7 @@ def make_router(engine, settings: Settings, clock) -> APIRouter:
 
     # --------------------------------------------------------------- plan
     def _plan(conn, plan_id):
-        p = conn.execute(sa.select(db.plan, db.site.c.alias, db.site.c.shift_start, db.site.c.shift_end)
+        p = conn.execute(sa.select(db.plan, db.site.c.alias, db.site.c.site_type, db.site.c.shift_start, db.site.c.shift_end)
                          .join(db.site, db.site.c.site_id == db.plan.c.site_id)
                          .where(db.plan.c.id == plan_id)).mappings().first()
         if p is None:

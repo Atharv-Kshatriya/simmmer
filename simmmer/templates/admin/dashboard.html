@@ -1,82 +1,79 @@
 {% extends "base.html" %}
 {% block sill %}
   <div class="say">
-    <h1>Plans for {{ day.strftime("%A %d %B") }}</h1>
-    <p>{% set wait = plans|selectattr("status", "equalto", "pending_review")|list|length %}{% if wait %}{{ wait }} waiting for your review.{% elif plans %}All reviewed.{% else %}No plans for this day.{% endif %}</p>
-    <div class="days">
-      <a class="btn" href="/admin/?date={{ prev.isoformat() }}">{{ prev.strftime("%d %b") }}</a>
-      <a class="btn" href="/admin/?date={{ next.isoformat() }}">{{ next.strftime("%d %b") }}</a>
-    </div>
+    <h1>Plans for {{ day.strftime("%A") }} {{ day.day }} {{ day.strftime("%B") }}</h1>
+    <p>{% set wait = plans|selectattr("status", "equalto", "pending_review")|list|length %}{% if wait %}{{ wait }} waiting for your review.{% elif plans %}All reviewed.{% else %}No plans for this day.{% endif %}
+      {{ "Approved plans are forwarded by hand on WhatsApp." if channel == "assisted" else "Approved plans go out on WhatsApp at 18:00." }}</p>
+    <nav class="days" aria-label="Day">
+      <a class="btn clear" href="/admin/?date={{ prev.isoformat() }}">{{ prev.strftime("%d %b") }}</a>
+      <a class="btn clear" href="/admin/?date={{ next.isoformat() }}">{{ next.strftime("%d %b") }}</a>
+    </nav>
   </div>
 {% endblock %}
 {% block body %}
 {% if missing %}
-<div class="err"><strong>No plan</strong> for active working sites: {{ missing|join(", ") }}. Check alerts (forecast fetch) and run <code>simmmer daily</code>.</div>
+<div class="err"><strong>No plan yet</strong> for {{ missing|join(", ") }}, which work{{ "s" if missing|length == 1 }} that day. Check the alerts for a failed weather download, then run <code>simmmer daily</code>.</div>
 {% endif %}
 
-<div class="scroll"><table>
-  <thead><tr><th>Site</th><th>Level</th><th>Status</th><th>Language</th><th>Voice</th><th>Evening reply</th><th>After shift</th><th></th></tr></thead>
-  <tbody>
+{% if plans %}
+<ul class="plans">
   {% for p in plans %}
-    <tr>
-      <td>{{ p.alias }}</td>
-      <td><span class="lv lv-{{ p.level_max }}">{{ p.level_max }}</span></td>
-      <td><span class="st st-{{ p.status }}">{{ p.status.replace("_", " ") }}</span>{% if p.approved_by %} <span class="muted">by {{ p.approved_by }}</span>{% endif %}</td>
-      <td>{{ p.language or "en" }}{% if p.draft %} <span class="st">draft text</span>{% endif %}</td>
-      <td>{{ "yes" if p.voice_path else "—" }}</td>
-      <td>{{ p.replies.get("pre", "—")|replace("_", " ") }}</td>
-      <td>{{ p.replies.get("post", "—")|replace("_", " ") }}</td>
-      <td><a class="btn" href="/admin/plans/{{ p.id }}">Open</a></td>
-    </tr>
-  {% else %}
-    <tr><td colspan="8" class="muted">No plans for this day. Plans are drafted at 16:30 for sites that work the next day.</td></tr>
+  <li class="plan{{ ' todo' if p.status == 'pending_review' }}">
+    <a href="/admin/plans/{{ p.id }}">
+      <span class="pic"><img src="{{ photo(p.site_type) }}" alt="" loading="lazy">{{ level(p.level_max) }}</span>
+      <strong>{{ p.alias }}</strong>
+      <span class="facts">{{ status(p.status) }}{% if p.approved_by %} by {{ p.approved_by }}{% endif %}{% if p.draft %} <span class="st st-pending_review">Draft {{ p.language }} text</span>{% endif %}</span>
+      {% set pre, post = p.replies.get("pre"), p.replies.get("post") %}
+      {% if pre or post %}<span class="facts">{% if post %}{{ "Plan was followed" if post == "ok" else "Plan was not followed" }}{% else %}{{ "Site said OK" if pre == "ok" else "Site said not possible" }}{% endif %}</span>{% endif %}
+      <span class="go">{{ "Review this plan" if p.status == "pending_review" else "Open" }}</span>
+    </a>
+  </li>
   {% endfor %}
-  </tbody>
-</table></div>
+</ul>
+{% else %}
+<div class="empty"><h2>No plans for this day</h2><p>Plans are drafted at 16:30 for every site that works the next day. They appear here for you to check.</p></div>
+{% endif %}
 
-<h2>Open alerts</h2>
-{% if alerts %}
-<div class="scroll"><table>
-  <thead><tr><th>When (UTC)</th><th>Kind</th><th>Message</th><th></th></tr></thead>
-  <tbody>
-  {% for a in alerts %}
-    <tr>
-      <td>{{ a.ts.strftime("%d %b %H:%M") }}</td>
-      <td><span class="lv {{ 'lv-high' if a.severity == 'error' else 'lv-caution' }}">{{ a.kind }}</span></td>
-      <td>{{ a.message }}</td>
-      <td><form class="inline" method="post" action="/admin/alerts/{{ a.id }}/ack">
-        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="text" name="who" placeholder="initials" size="5">
-        <button>Done</button></form></td>
-    </tr>
-  {% endfor %}
-  </tbody>
-</table></div>
-{% else %}<p class="muted">No open alerts.</p>{% endif %}
+<div class="grid">
+  <section>
+    <h2>Alerts</h2>
+    {% for a in alerts %}
+    <form class="panel alert" method="post" action="/admin/alerts/{{ a.id }}/ack">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <p><span class="lv {{ 'lv-high' if a.severity == 'error' else 'lv-caution' }}">{{ a.kind.replace("_", " ")|capitalize }}</span> <span class="muted">{{ local(a.ts).strftime("%d %b, %H:%M") }}</span></p>
+      <p>{{ a.message }}</p>
+      <div class="row"><label>Your initials <input type="text" name="who" size="5" autocomplete="off"></label><button>Mark as done</button></div>
+    </form>
+    {% else %}<div class="panel calm"><span class="lv lv-normal">Nothing needs attention</span></div>{% endfor %}
+  </section>
+  <section>
+    <h2>Last {{ stats.days }} days</h2>
+    <dl class="tally">
+      <div><dt>Plans sent</dt><dd>{{ stats.sent }}</dd></div>
+      <div><dt>Sites said OK</dt><dd>{{ stats.get("pre_ok", 0) }}</dd></div>
+      <div><dt>Said not possible</dt><dd>{{ stats.get("pre_not_possible", 0) }}</dd></div>
+      <div><dt>Plan followed</dt><dd>{{ stats.get("post_ok", 0) }}</dd></div>
+      <div><dt>Not followed</dt><dd>{{ stats.get("post_not_possible", 0) }}</dd></div>
+    </dl>
+  </section>
+</div>
 
 <h2>Loggers</h2>
-<div class="scroll"><table>
-  <thead><tr><th>Device</th><th>Site</th><th>Last seen (UTC)</th><th>Silent</th><th>Battery</th><th>Sparse hours (24 h)</th><th>Firmware</th></tr></thead>
+<table class="stack">
+  <thead><tr><th>Logger</th><th>Site</th><th>Last heard</th><th>Silent for</th><th>Battery</th><th>Hours with gaps, last day</th><th>Firmware</th></tr></thead>
   <tbody>
   {% for d in devices %}
     <tr>
-      <td>{{ d.device_id }}</td><td>{{ d.alias }}</td>
-      <td>{{ d.last_seen.strftime("%d %b %H:%M") if d.last_seen else "never" }}</td>
-      <td class="{{ 'bad' if d.silent_h is none or d.silent_h > 3 else '' }}">{{ "%.1f h"|format(d.silent_h) if d.silent_h is not none else "—" }}</td>
-      <td class="{{ 'bad' if d.vbat and d.vbat < 3.5 else '' }}">{{ "%.2f V"|format(d.vbat) if d.vbat else "—" }}</td>
-      <td>{{ d.sparse_24h }}</td><td>{{ d.fw or "—" }}</td>
+      <td><strong>{{ d.device_id }}</strong></td><td data-l="Site">{{ d.alias }}</td>
+      <td data-l="Last heard">{{ local(d.last_seen).strftime("%d %b, %H:%M") if d.last_seen else "never" }}</td>
+      <td data-l="Silent for" class="{{ 'bad' if d.silent_h is none or d.silent_h > 3 else '' }}">{{ "%.1f h"|format(d.silent_h) if d.silent_h is not none else "no data" }}</td>
+      <td data-l="Battery" class="{{ 'bad' if d.vbat and d.vbat < 3.5 else '' }}">{{ "%.2f V"|format(d.vbat) if d.vbat else "no data" }}</td>
+      <td data-l="Hours with gaps, last day">{{ d.sparse_24h }}</td><td data-l="Firmware">{{ d.fw or "unknown" }}</td>
     </tr>
   {% else %}
-    <tr><td colspan="7" class="muted">No active deployments.</td></tr>
+    <tr><td colspan="7" class="muted">No loggers are installed yet.</td></tr>
   {% endfor %}
   </tbody>
-</table></div>
-
-<h2>Last {{ stats.days }} days</h2>
-<dl class="tally">
-  <div><dt>Plans sent</dt><dd>{{ stats.sent }}</dd></div>
-  <div><dt>Said OK</dt><dd>{{ stats.get("pre_ok", 0) }}</dd></div>
-  <div><dt>Said not possible</dt><dd>{{ stats.get("pre_not_possible", 0) }}</dd></div>
-  <div><dt>Plan followed</dt><dd>{{ stats.get("post_ok", 0) }}</dd></div>
-  <div><dt>Not followed</dt><dd>{{ stats.get("post_not_possible", 0) }}</dd></div>
-</dl>
+</table>
+<p class="muted fine">Times are local ({{ tz }}).</p>
 {% endblock %}

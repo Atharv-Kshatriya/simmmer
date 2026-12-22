@@ -55,7 +55,7 @@ def test_review_flow(app_and_plan):
     client, pid, engine = app_and_plan
     csrf = login(client)
     page = client.get("/admin/?date=2027-03-02").text
-    assert "Kitchen K-01" in page and "pending review" in page
+    assert "Kitchen K-01" in page and "Waiting for review" in page
 
     # Forms without the CSRF token are refused.
     assert client.post(f"/admin/plans/{pid}/approve", data={"csrf": "bad", "who": "AK"}).status_code == 403
@@ -101,3 +101,21 @@ def test_dashboard_shows_missing_plan_and_alerts(app_and_plan):
     login(client)
     page = client.get("/admin/?date=2027-03-02").text
     assert "No plan" in page and "K-02" in page and "SIM-02 silent for 5 h" in page
+
+
+def test_browsers_get_a_page_and_tools_get_json(app_and_plan):
+    client, pid, _ = app_and_plan
+    html = {"accept": "text/html,application/xhtml+xml"}
+    r = client.get("/nope", headers=html)
+    assert r.status_code == 404 and "find that page" in r.text and 'href="/"' in r.text
+    assert client.get("/nope").json() == {"detail": "Not Found"}
+    assert client.get("/v1/nope", headers=html).json() == {"detail": "Not Found"}      # the loggers' side
+
+    csrf = login(client)
+    for path in ("/admin/?date=soon", "/admin/plans/999", "/admin/plans/x"):
+        r = client.get(path, headers=html)
+        assert r.status_code == 404 and "Open your plans" in r.text
+    r = client.post(f"/admin/plans/{pid}/approve", data={"csrf": "bad", "who": "AK"}, headers=html)
+    assert r.status_code == 403 and "Nothing was saved" in r.text
+    r = client.get(f"/admin/plans/{pid}", headers=html)
+    assert r.status_code == 200 and csrf in r.text

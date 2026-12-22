@@ -1,128 +1,134 @@
 {% extends "base.html" %}
-{% block title %}{{ p.alias }} {{ p.for_date }} · Simmmer review{% endblock %}
+{% block title %}{{ p.alias }}, {{ p.for_date }}, Simmmer{% endblock %}
+{% block view %}<img class="roofs place" src="{{ photo(p.site_type) }}" alt="">{% endblock %}
 {% block sill %}
   <div class="say">
-    <p><a href="/admin/?date={{ p.for_date.isoformat() }}">All plans for {{ p.for_date.strftime("%d %b") }}</a></p>
-    <h1>{{ p.alias }}, {{ p.for_date.strftime("%A %d %B") }}</h1>
-    <p><span class="lv lv-{{ p.level_max }}">{{ p.level_max }}</span> &ensp; <span class="st st-{{ p.status }}">{{ p.status.replace("_", " ") }}</span></p>
+    <p><a href="/admin/?date={{ p.for_date.isoformat() }}">All plans for {{ p.for_date.day }} {{ p.for_date.strftime("%B") }}</a></p>
+    <h1>{{ p.alias }}</h1>
+    <p>{{ p.for_date.strftime("%A") }} {{ p.for_date.day }} {{ p.for_date.strftime("%B") }}</p>
+    <p class="chips">{{ level(p.level_max) }} {{ status(p.status) }}</p>
   </div>
 {% endblock %}
 {% block body %}
-{% if msg %}<div class="msg">{{ msg }}</div>{% endif %}
-{% if draft %}<div class="warn"><strong>Draft translation ({{ p.language }}).</strong> This language has not been signed off by a native speaker. Check every word before forwarding. Automatic WhatsApp sending is blocked until it is reviewed.</div>{% endif %}
-{% if placeholder_voice %}<div class="err"><strong>Placeholder voice clips.</strong> The voice note is made of beeps, not speech. Do not forward it.</div>{% endif %}
-{% if p.voice_error %}<div class="warn">No voice note: {{ p.voice_error }}</div>{% endif %}
-{% if p.review_note %}<div class="warn">Review note: {{ p.review_note }}</div>{% endif %}
+{% if msg %}<div class="msg" role="status">{{ msg }}</div>{% endif %}
+{% if draft %}<div class="warn"><strong>Draft translation ({{ p.language }}).</strong> A native speaker has not checked this language yet. Read every word before you forward it. It cannot be sent automatically until it is checked.</div>{% endif %}
+{% if placeholder_voice %}<div class="err"><strong>Do not forward the voice note.</strong> It is made of test beeps, not speech.</div>{% endif %}
+{% if p.voice_error %}<div class="warn">There is no voice note: {{ p.voice_error }}</div>{% endif %}
+{% if p.review_note %}<div class="warn">Reviewer’s note: {{ p.review_note }}</div>{% endif %}
 
-<div class="grid">
-  <div>
-    <h2>Message</h2>
+<div class="sheet">
+  <section class="a-msg">
+    <h2>The message</h2>
     {% if p.status == "pending_review" %}
     <form method="post" action="/admin/plans/{{ p.id }}/text">
       <input type="hidden" name="csrf" value="{{ csrf }}">
-      <textarea name="message_text" id="msgtext">{{ p.message_text }}</textarea>
-      <p><button>Save text</button> {% if p.edited %}<span class="muted">edited by reviewer</span>{% endif %}</p>
+      <div class="chat"><textarea class="bubble" name="message_text" id="msgtext" aria-label="Message text">{{ p.message_text }}</textarea></div>
+      <div class="row"><button>Save changes</button><button type="button" data-copy="msgtext">Copy text</button>{% if p.edited %}<span class="muted">Edited by a reviewer</span>{% endif %}</div>
     </form>
     {% else %}
-    <pre class="text" id="msgtext">{{ p.message_text }}</pre>
+    <div class="chat"><pre class="bubble" id="msgtext">{{ p.message_text }}</pre></div>
+    <div class="row"><button type="button" data-copy="msgtext">Copy text</button></div>
     {% endif %}
-    <p><button type="button" data-copy="msgtext">Copy text</button></p>
+    {% if p.voice_path %}
+    <h2>Voice note</h2>
+    <audio controls src="/admin/media/{{ p.id }}/voice"></audio>
+    {% endif %}
+    {% if p.voice_path or p.chart_path %}
+    <div class="row">{% if p.voice_path %}<a class="btn" href="/admin/media/{{ p.id }}/voice" download>Download voice note</a>{% endif %}
+      {% if p.chart_path %}<a class="btn" href="/admin/media/{{ p.id }}/chart" download>Download chart</a>{% endif %}</div>
+    {% endif %}
+  </section>
 
-    <h2>Review</h2>
+  <section class="a-do">
     {% if p.status == "pending_review" %}
-    <div class="panel">
-      <p class="muted">Check: is the forecast sensible for this site? Is the wording right? Does the voice note play?</p>
-      <form class="inline" method="post" action="/admin/plans/{{ p.id }}/approve">
+    <h2>Send it?</h2>
+    <div class="panel lead">
+      <ul class="check"><li>Do the hot hours make sense for this site?</li><li>Is the wording right?</li>{% if p.voice_path %}<li>Does the voice note play?</li>{% endif %}</ul>
+      <form class="ask" method="post" action="/admin/plans/{{ p.id }}/approve">
         <input type="hidden" name="csrf" value="{{ csrf }}">
-        <input type="text" name="who" placeholder="your initials" size="8" required>
+        <label>Your initials <input type="text" name="who" required autocomplete="off"></label>
         <button class="primary">Approve</button>
       </form>
-      <form class="inline" method="post" action="/admin/plans/{{ p.id }}/reject">
-        <input type="hidden" name="csrf" value="{{ csrf }}">
-        <input type="text" name="note" placeholder="why not" size="18">
-        <input type="hidden" name="who" value="">
+      <form class="ask" method="post" action="/admin/plans/{{ p.id }}/reject">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="who" value="">
+        <label>Reason to reject <input type="text" name="note" autocomplete="off"></label>
         <button class="danger">Reject</button>
       </form>
     </div>
     {% elif p.status == "approved" %}
-    <div class="panel">
-      Approved by <strong>{{ p.approved_by }}</strong>.
+    <h2>{{ "Forward it" if channel == "assisted" else "Ready to send" }}</h2>
+    <div class="panel lead">
+      <p>Approved by <strong>{{ p.approved_by }}</strong>. {% if channel == "assisted" %}Forward the text{{ ", chart" if p.chart_path }}{{ " and voice note" if p.voice_path }} on WhatsApp, then mark it here.{% else %}It goes out at 18:00, or you can send it now.{% endif %}</p>
       {% if channel == "assisted" %}
-        Forward the text, chart and voice note on WhatsApp, then:
-        <form class="inline" method="post" action="/admin/plans/{{ p.id }}/forwarded">
-          <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="kind" value="plan">
-          <input type="text" name="who" placeholder="initials" size="6"><button class="primary">I forwarded it</button>
-        </form>
+      <form class="ask" method="post" action="/admin/plans/{{ p.id }}/forwarded">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="kind" value="plan">
+        <label>Your initials <input type="text" name="who" autocomplete="off"></label><button class="primary">I forwarded it</button>
+      </form>
       {% else %}
-        It is sent automatically at 18:00, or now:
-        <form class="inline" method="post" action="/admin/plans/{{ p.id }}/send">
-          <input type="hidden" name="csrf" value="{{ csrf }}"><button class="primary">Send now</button>
-        </form>
+      <form class="ask" method="post" action="/admin/plans/{{ p.id }}/send"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="primary">Send now</button></form>
       {% endif %}
-      <form class="inline" method="post" action="/admin/plans/{{ p.id }}/reject">
-        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="text" name="note" placeholder="why withdraw" size="16"><input type="hidden" name="who" value="">
+      <form class="ask" method="post" action="/admin/plans/{{ p.id }}/reject">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="who" value="">
+        <label>Reason to withdraw <input type="text" name="note" autocomplete="off"></label>
         <button class="danger">Withdraw</button>
       </form>
     </div>
     {% elif p.status == "sent" %}
-    <div class="panel">Sent {{ p.sent_ts.strftime("%d %b %H:%M") }} UTC.
+    <h2>Sent</h2>
+    <div class="panel lead">
+      <p>Sent on {{ local(p.sent_ts).strftime("%d %B at %H:%M") }}.{% if channel == "assisted" %} After the shift, ask the site whether the plan could be followed.{% endif %}</p>
       {% if channel == "assisted" %}
-      After the shift, ask "could the plan be followed?", then:
-      <form class="inline" method="post" action="/admin/plans/{{ p.id }}/forwarded">
+      <form class="ask" method="post" action="/admin/plans/{{ p.id }}/forwarded">
         <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="kind" value="post_shift">
-        <input type="text" name="who" placeholder="initials" size="6"><button>I asked</button>
+        <label>Your initials <input type="text" name="who" autocomplete="off"></label><button class="primary">I asked them</button>
       </form>
       {% endif %}
     </div>
+    {% else %}
+    <h2>Not sent</h2>
+    <div class="panel lead"><p>This plan was rejected, so nobody received it.</p></div>
     {% endif %}
+  </section>
 
-    <h2>Replies</h2>
-    <div class="scroll"><table>
-      <thead><tr><th>Question</th><th>Answer</th><th>Reason</th><th>Source</th></tr></thead>
-      <tbody>
-      {% for r in replies %}
-        <tr><td>{{ "evening" if r.phase == "pre" else "after shift" }}</td><td>{{ r.value.replace("_", " ") }}</td><td>{{ r.reason or "" }}</td><td>{{ r.source }}</td></tr>
-      {% else %}<tr><td colspan="4" class="muted">No replies yet.</td></tr>{% endfor %}
-      </tbody>
-    </table></div>
+  <section class="a-day">
+    <h2>Heat through the shift</h2>
+    <ol class="hours">
+      {% set top = (hourly|map(attribute=2)|list + [1])|max %}
+      {% for ts, lvl, v in hourly %}
+      <li><span>{{ ts.strftime("%H:%M") }}</span><i class="h-{{ lvl }}" style="--n:{{ "%.3f"|format(v / top) }}"></i><b>{{ "%.1f"|format(v) }} °C</b>{{ level(lvl) }}</li>
+      {% endfor %}
+    </ol>
+    <p class="muted fine">WBGT: air, humidity and heat from fire in one number. These are the safe-side forecast values that set the level.</p>
+  </section>
+
+  <section class="a-ans">
+    <h2>What the site said</h2>
+    {% for r in replies %}
+    <div class="panel"><strong>{{ "Evening before" if r.phase == "pre" else "After the shift" }}:</strong>
+      {% if r.phase == "pre" %}{{ "OK, will do" if r.value == "ok" else "Not possible" }}{% else %}{{ "Plan was followed" if r.value == "ok" else "Plan was not followed" }}{% endif %}{% if r.reason %}, “{{ r.reason }}”{% endif %}
+      <span class="muted">({{ "logged by hand" if r.source == "manual" else "from " + r.source }})</span></div>
+    {% else %}<p class="muted">No reply yet.</p>{% endfor %}
     {% if p.status in ("approved", "sent") %}
-    <form class="panel" method="post" action="/admin/plans/{{ p.id }}/reply">
+    <form class="panel ask" method="post" action="/admin/plans/{{ p.id }}/reply">
       <input type="hidden" name="csrf" value="{{ csrf }}">
-      Log a reply:
-      <select name="phase"><option value="pre">evening (can you follow?)</option><option value="post">after shift (was it followed?)</option></select>
-      <select name="value"><option value="ok">OK / yes</option><option value="not_possible">not possible / no</option></select>
-      <input type="text" name="reason" placeholder="reason (if any)" size="24">
-      <button>Log</button>
+      <label class="whole">Question <select name="phase"><option value="pre">Evening before: can you follow it?</option><option value="post">After the shift: was it followed?</option></select></label>
+      <label>Answer <select name="value"><option value="ok">Yes</option><option value="not_possible">No</option></select></label>
+      <label>Reason, if they gave one <input type="text" name="reason" autocomplete="off"></label>
+      <button>Save reply</button>
     </form>
     {% endif %}
-  </div>
+  </section>
 
-  <div>
-    <h2>Forecast (P80, shift hours)</h2>
-    {% if p.chart_path %}<img class="chart" src="/admin/media/{{ p.id }}/chart" alt="Forecast bar chart">{% endif %}
-    {% if p.voice_path %}
-    <h2>Voice note</h2>
-    <audio controls src="/admin/media/{{ p.id }}/voice" style="width:100%"></audio>
-    <p><a class="btn" href="/admin/media/{{ p.id }}/voice" download>Download voice note</a>
-       {% if p.chart_path %}<a class="btn" href="/admin/media/{{ p.id }}/chart" download>Download chart</a>{% endif %}</p>
-    {% endif %}
-    <div class="scroll"><table>
-      <thead><tr><th>Hour</th><th>Level</th><th>WBGT P80</th></tr></thead>
-      <tbody>
-      {% for ts, lvl, v in hourly %}
-        <tr><td>{{ ts.strftime("%H:%M") }}</td><td><span class="lv lv-{{ lvl }}">{{ lvl }}</span></td><td>{{ "%.1f"|format(v) }} °C</td></tr>
-      {% endfor %}
-      </tbody>
-    </table></div>
-    <h2>Messages</h2>
-    <div class="scroll"><table>
-      <thead><tr><th>Kind</th><th>Channel</th><th>Status</th><th>Note</th></tr></thead>
-      <tbody>
-      {% for m in outbound %}
-        <tr><td>{{ m.kind }}</td><td>{{ m.channel }}</td><td>{{ m.status }}</td><td class="muted">{{ m.error or "" }}</td></tr>
-      {% else %}<tr><td colspan="4" class="muted">Nothing sent yet.</td></tr>{% endfor %}
-      </tbody>
-    </table></div>
-  </div>
+  <section class="a-log">
+    <h2>What was sent</h2>
+    {% if outbound %}
+    <table class="stack">
+      <thead><tr><th>Message</th><th>How</th><th>Result</th><th>Note</th></tr></thead>
+      <tbody>{% for m in outbound %}
+        <tr><td><strong>{{ m.kind.replace("_", " ")|capitalize }}</strong></td><td data-l="How">{{ m.channel }}</td><td data-l="Result">{{ m.status }}</td><td data-l="Note" class="muted">{{ m.error or "" }}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+    {% else %}<p class="muted">Nothing yet.</p>{% endif %}
+  </section>
 </div>
 {% endblock %}

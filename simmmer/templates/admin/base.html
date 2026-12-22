@@ -1,16 +1,22 @@
+{% from "logo.html" import logo -%}
+{% set LEVEL = {"normal": "Normal", "caution": "Caution", "high": "High heat"} -%}
+{% set STATUS = {"pending_review": "Waiting for review", "approved": "Approved", "sent": "Sent", "rejected": "Rejected"} -%}
+{% set PHOTO = {"kitchen": "kitchen", "bakery": "bakery", "laundry": "laundry", "workshop": "forge"} -%}
+{% macro level(l) %}<span class="lv lv-{{ l }}">{{ LEVEL.get(l, l) }}</span>{% endmacro -%}
+{% macro status(s) %}<span class="st st-{{ s }}">{{ STATUS.get(s, s.replace("_", " ")) }}</span>{% endmacro -%}
+{% macro photo(kind) %}{{ static }}/photo/{{ PHOTO.get(kind, "street") }}.webp?v={{ v }}{% endmacro -%}
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<title>{% block title %}Simmmer review{% endblock %}</title>
+<title>{% block title %}Heat plans, Simmmer{% endblock %}</title>
 <meta name="robots" content="noindex">
 {% include "head.html" %}
 </head>
 <body>
 <header class="sill">
-  <img class="roofs" src="{{ static }}/skyline.webp?v={{ v }}" alt=""><canvas class="haze" data-smoke="[[0.866,0.347,0.5]]" data-sheet="{{ static }}/smoke.webp?v={{ v }}" aria-hidden="true"></canvas>
+  {% block view %}<img class="roofs" src="{{ static }}/skyline.webp?v={{ v }}" alt=""><canvas class="haze" data-smoke="[[0.866,0.347,0.5]]" data-sheet="{{ static }}/smoke.webp?v={{ v }}" aria-hidden="true"></canvas>{% endblock %}
   <div class="top">
-    <a class="brand" href="/admin/" aria-label="Simmmer review">{% from "logo.html" import logo %}{{ logo() }}</a>
-    <span class="note">{{ "Plans are forwarded by hand" if channel == "assisted" else "Plans are sent on WhatsApp" }}</span>
+    <a class="brand" href="/admin/" aria-label="Simmmer, all plans">{{ logo() }}</a>
     <span class="sp"></span>
     {% if csrf %}<form method="post" action="/admin/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Log out</button></form>{% endif %}
   </div>

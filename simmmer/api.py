@@ -22,9 +22,12 @@ from pathlib import Path
 
 import sqlalchemy as sa
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.exception_handlers import http_exception_handler, request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.engine import Engine
+from starlette.exceptions import HTTPException as AnyHTTPException
 from typing import Callable
 
 from . import db, scoreboard, web
@@ -99,6 +102,31 @@ def create_app(engine: Engine | None = None,
 
     def get_engine() -> Engine:
         return app.state.engine
+
+    problem_page = web.environment().get_template("error.html")
+
+    def problem(request: Request, code: int) -> HTMLResponse | None:
+        """People in a browser get a page that says what to do; loggers and tools keep getting JSON."""
+        path = request.url.path
+        if code < 400 or path.startswith("/v1/") or "text/html" not in request.headers.get("accept", ""):
+            return None
+        team = path.startswith("/admin/") and bool(settings.admin_token)
+        title, text = {
+            403: ("This page has expired", "Nothing was saved. Open your plans again and repeat the last step."),
+            404: ("We can’t find that page", "The address may be mistyped, or the page may have moved."),
+        }.get(code, ("That didn’t work", "Nothing was saved. Go back and try again in a minute."))
+        href, action = ("/admin/", "Open your plans") if team else ("/", "Go to the home page")
+        return HTMLResponse(problem_page.render(static="/static", title=title, text=text, href=href, action=action),
+                            status_code=code, headers={**web.HEADERS, "Cache-Control": "no-store"})
+
+    @app.exception_handler(AnyHTTPException)
+    async def on_http_error(request: Request, exc: AnyHTTPException):
+        return problem(request, exc.status_code) or await http_exception_handler(request, exc)
+
+    @app.exception_handler(RequestValidationError)
+    async def on_bad_input(request: Request, exc: RequestValidationError):
+        page = problem(request, 404 if request.method == "GET" else 422)
+        return page or await request_validation_exception_handler(request, exc)
 
     app.state.scheduler = None          # set by `simmmer serve` when it also runs the jobs
 

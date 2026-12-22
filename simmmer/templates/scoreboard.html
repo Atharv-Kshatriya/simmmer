@@ -28,11 +28,12 @@
 
   {% for s in sites %}
   <section>
-  <h2>{{ s.alias }} <span class="muted">{{ s.site_type }}, {{ s.city }}</span></h2>
+  <h2 class="big">{{ s.alias }} <span class="muted">{{ s.site_type|capitalize }} in {{ s.city }}</span></h2>
   <div class="vs">
     {% for ph in s.phases %}{% set top = [ph.mae_site, ph.mae_public, 0.01]|max %}
     <div>
-      <p><strong>Average error, 1 day ahead</strong><br><span class="muted">{{ ph.days|int }} days, {{ "logger data hidden from the model" if ph.logger_hidden else "logger data used" }}</span></p>
+      <h3>{{ "After the logger is taken away" if ph.logger_hidden else "While the logger is teaching the forecast" }}</h3>
+      <p class="muted">Average miss, one day ahead, over {{ ph.days|int }} days</p>
       <div class="b">Site forecast <span><i style="--c:#d93a14;--n:{{ "%.3f"|format(ph.mae_site / top) }}"></i><strong>{{ "%.2f"|format(ph.mae_site) }} °C</strong></span></div>
       <div class="b">Public forecast <span><i style="--c:#9b877c;--n:{{ "%.3f"|format(ph.mae_public / top) }}"></i><strong>{{ "%.2f"|format(ph.mae_public) }} °C</strong></span></div>
     </div>
@@ -92,17 +93,18 @@
   {% endfor %}
 
   <section class="read" id="read">
-    <h2>How to read this</h2>
+    <h2 class="big">How to read this</h2>
     <dl>
+      <dt>WBGT</dt><dd>Air temperature, humidity and the heat that comes off fire and metal, in one number. It is the usual measure for heat at work.</dd>
       <dt>Measured</dt><dd>The highest hourly WBGT estimate during the shift, from the logger at the workplace (air temperature, humidity, 50 mm black globe). WBGT = 0.7·natural wet-bulb + 0.3·globe (indoors). The natural wet-bulb is estimated, not measured; its calibration error is published separately.</dd>
       <dt>Site forecast</dt><dd>The public ICON forecast{{ " (corrected)" if corrected else "" }} plus this site’s learned offset, issued the evening before. P80 is the peak-safe value used to set heat levels.</dd>
       <dt>Public forecast</dt><dd>The uncorrected ICON forecast converted to WBGT with no radiant heat. That is the best a shift-setter could get from public data alone.</dd>
-      <dt>Phase “hidden”</dt><dd>The model stopped learning from this logger (the “weeks, not forever” test), but the logger kept measuring so the forecast can still be checked.</dd>
+      <dt>After the logger is taken away</dt><dd>A logger should be needed for weeks, not forever. To test that, the forecast stops learning from it while it keeps measuring, so the forecast can still be checked. The daily table marks these days “hidden”.</dd>
       <dt>High heat</dt><dd>WBGT ≥ {{ high }} °C. {{ threshold_source }}</dd>
     </dl>
   </section>
   <section id="calibration">
-    <h2>Logger calibration</h2>
+    <h2 class="big">Logger calibration</h2>
     {% if calibration %}
     <p class="read">Error of each logger’s WBGT against the reference meter during the co-location week. The error is leave-one-logger-out: the wet-bulb constants were fitted without that logger.</p><br>
     <div class="scroll"><table class="scores">

@@ -1,0 +1,18 @@
+{% from "logo.html" import logo -%}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>{{ title }}, Simmmer</title>
+<meta name="robots" content="noindex">
+{% include "head.html" %}
+</head>
+<body class="lost">
+<img src="{{ static }}/photo/street.webp?v={{ v }}" alt="">
+<a class="brand" href="/" aria-label="Simmmer home">{{ logo() }}</a>
+<main>
+  <h1>{{ title }}</h1>
+  <p>{{ text }}</p>
+  <p class="acts"><a class="btn hot" href="{{ href }}">{{ action }}</a></p>
+</main>
+</body>
+</html>

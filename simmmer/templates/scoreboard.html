@@ -1,106 +1,111 @@
+{% macro line(kind) %}<svg viewBox="0 0 28 10" aria-hidden="true"><path d="M1 5H27" {{ LINES[kind]|safe }}/></svg>{% endmacro -%}
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simmmer scoreboard: forecast vs measured</title>
-<style>
-  :root { --ink:#1d1d1f; --muted:#6b6b70; --line:#e3e3e6; --bg:#fafaf8; --site:#c2410c; --pub:#2563eb; --hi:#b91c1c; }
-  * { box-sizing: border-box; }
-  body { margin:0; font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
-  main { max-width: 1040px; margin: 0 auto; padding: 32px 20px 64px; }
-  h1 { font-size: 26px; margin: 0 0 4px; }
-  h2 { font-size: 19px; margin: 36px 0 8px; }
-  .sub { color: var(--muted); margin: 0 0 20px; }
-  .banner { background:#fff7ed; border:1px solid #fed7aa; padding:10px 14px; border-radius:8px; margin:16px 0; }
-  .cards { display:grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap:12px; margin: 12px 0; }
-  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
-  .card .k { color:var(--muted); font-size:13px; }
-  .card .v { font-size:22px; font-variant-numeric: tabular-nums; }
-  table { width:100%; border-collapse: collapse; background:#fff; border:1px solid var(--line); border-radius:10px; overflow:hidden; font-variant-numeric: tabular-nums; }
-  th, td { padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
-  th:first-child, td:first-child { text-align: left; }
-  th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); background:#f4f4f2; }
-  tr.hidden td { background: #f7f7ff; }
-  .site { color: var(--site); font-weight: 600; }
-  .pub { color: var(--pub); }
-  .yes { color: var(--hi); font-weight: 600; }
-  .methods { background:#fff; border:1px solid var(--line); border-radius:10px; padding: 4px 18px; margin-top: 36px; }
-  .methods li { margin: 6px 0; }
-  .scroll { overflow-x:auto; }
-  footer { color: var(--muted); font-size: 13px; margin-top: 28px; }
-</style>
+<meta name="description" content="Every Simmmer site forecast next to what the logger measured and next to the public forecast.">
+{% include "head.html" %}
 </head>
-<body>
-<main>
-  <h1>Simmmer scoreboard</h1>
-  <p class="sub">Every site forecast is published next to what the logger measured, and next to the public forecast. Site level only, no names. Updated {{ generated }}.</p>
+<body class="public">
+<header class="sill">
+  <img class="roofs" src="{{ static }}/skyline.webp?v={{ v }}" alt=""><canvas class="haze" data-smoke="[[0.866,0.347,0.5]]" data-sheet="{{ static }}/smoke.webp?v={{ v }}" aria-hidden="true"></canvas>
+  <div class="top">
+    <a class="brand" href="./" aria-label="Simmmer">{% from "logo.html" import logo %}{{ logo() }}</a><span class="sp"></span>
+    <a href="#read">How to read this</a><a class="wide" href="#calibration">Calibration</a>
+  </div>
+  <div class="say">
+    <h1>Were we right?</h1>
+    <p>Every site forecast, next to what the logger measured and next to the public forecast. Sites have a code, and no one is named.</p>
+  </div>
+</header>
+<main class="desk">
   {% if synthetic %}
-  <div class="banner"><strong>Synthetic demo data.</strong> These numbers come from the simulator, not from a real workplace. They test the software only.</div>
+  <div class="warn"><strong>Synthetic demo data.</strong> These numbers come from the simulator, not from a real workplace. They test the software only.</div>
+  {% endif %}
+  {% if not sites %}
+  <div class="empty"><h2>No results yet</h2><p>A site’s first score appears the morning after its first forecast. Until then, there is nothing to check.</p></div>
   {% endif %}
 
   {% for s in sites %}
-  <h2>{{ s.alias }} <span class="sub">· {{ s.site_type }} · {{ s.city }}</span></h2>
-  <div class="cards">
-    {% for ph in s.phases %}
-    <div class="card">
-      <div class="k">{{ "Logger data hidden from model" if ph.logger_hidden else "Logger data used" }} · {{ ph.days }} days · 1 day ahead</div>
-      <div class="v"><span class="site">{{ "%.2f"|format(ph.mae_site) }}</span> vs <span class="pub">{{ "%.2f"|format(ph.mae_public) }}</span> °C</div>
-      <div class="k">mean error of shift max WBGT: site forecast vs public forecast</div>
+  <section>
+  <h2>{{ s.alias }} <span class="muted">{{ s.site_type }}, {{ s.city }}</span></h2>
+  <div class="vs">
+    {% for ph in s.phases %}{% set top = [ph.mae_site, ph.mae_public, 0.01]|max %}
+    <div>
+      <p><strong>Average error, 1 day ahead</strong><br><span class="muted">{{ ph.days|int }} days, {{ "logger data hidden from the model" if ph.logger_hidden else "logger data used" }}</span></p>
+      <div class="b">Site forecast <span><i style="--c:#d93a14;--n:{{ "%.3f"|format(ph.mae_site / top) }}"></i><strong>{{ "%.2f"|format(ph.mae_site) }} °C</strong></span></div>
+      <div class="b">Public forecast <span><i style="--c:#9b877c;--n:{{ "%.3f"|format(ph.mae_public / top) }}"></i><strong>{{ "%.2f"|format(ph.mae_public) }} °C</strong></span></div>
     </div>
     {% endfor %}
   </div>
+  {% if s.chart %}
+  <div class="plot">
+    <ul class="key"><li>{{ line("obs") }}Measured</li><li>{{ line("site") }}Site forecast</li><li>{{ line("public") }}Public forecast</li></ul>
+    <div class="scroll"><svg viewBox="0 0 {{ s.chart.w }} {{ s.chart.h }}" role="img" aria-label="Highest heat of each shift for {{ s.alias }}: measured, site forecast and public forecast. The table below has every value.">
+      {% for y, label in s.chart.grid %}<path d="M44 {{ y }}H{{ s.chart.w - 8 }}" stroke="#e8e0dc"/><text x="36" y="{{ y + 4 }}" text-anchor="end">{{ label }}</text>{% endfor %}
+      {% for x, label in s.chart.days %}<text x="{{ x }}" y="{{ s.chart.h - 6 }}" text-anchor="middle">{{ label }}</text>{% endfor %}
+      {% for kind in ("public", "site", "obs") %}<polyline points="{{ s.chart[kind] }}" stroke-linejoin="round" {{ LINES[kind]|safe }}/>{% endfor %}
+      {% for x, y, day, v in s.chart.dots %}<circle cx="{{ x }}" cy="{{ y }}" r="4" fill="#24120b"><title>{{ day }}: measured {{ "%.1f"|format(v) }} °C</title></circle>{% endfor %}
+    </svg></div>
+    <p class="muted">Highest WBGT of each shift, °C{% if s.rows|length > 45 %}, last 45 days{% endif %}</p>
+  </div>
+  {% endif %}
   {% if s.by_lead|length > 1 %}
-  <div class="scroll" style="margin-bottom:12px">
-  <table>
+  <details>
+  <summary>Error by days ahead</summary>
+  <div class="scroll"><table class="scores">
     <thead><tr><th>Days ahead</th><th>Days scored</th><th>Site forecast error</th><th>Public forecast error</th></tr></thead>
     <tbody>
     {% for l in s.by_lead %}
-      <tr><td>{{ l.lead_d }}</td><td>{{ l.days }}</td><td class="site">{{ "%.2f"|format(l.mae_site) }} °C</td><td class="pub">{{ "%.2f"|format(l.mae_public) }} °C</td></tr>
+      <tr><td>{{ l.lead_d }}</td><td>{{ l.days }}</td><td>{{ "%.2f"|format(l.mae_site) }} °C</td><td>{{ "%.2f"|format(l.mae_public) }} °C</td></tr>
     {% endfor %}
     </tbody>
-  </table>
-  </div>
+  </table></div>
+  </details>
   {% endif %}
-  <div class="scroll">
-  <table>
+  <details>
+  <summary>Every day, {{ s.rows|length }} scored</summary>
+  <div class="scroll"><table class="scores">
     <thead><tr>
       <th>Day</th><th>Site forecast P50</th><th>P80</th><th>Measured</th><th>Public forecast</th>
       <th>Site error</th><th>Public error</th><th>High heat forecast</th><th>High heat measured</th><th>Phase</th>
     </tr></thead>
     <tbody>
     {% for r in s.rows %}
-      <tr class="{{ 'hidden' if r.logger_hidden else '' }}">
+      <tr>
         <td>{{ r.day }}</td>
-        <td class="site">{{ "%.1f"|format(r.fc_p50_max) }}</td>
+        <td>{{ "%.1f"|format(r.fc_p50_max) }}</td>
         <td>{{ "%.1f"|format(r.fc_p80_max) }}</td>
         <td><strong>{{ "%.1f"|format(r.obs_max) }}</strong></td>
-        <td class="pub">{{ "%.1f"|format(r.public_max) }}</td>
+        <td>{{ "%.1f"|format(r.public_max) }}</td>
         <td>{{ "%.1f"|format(r.abs_err) }}</td>
         <td>{{ "%.1f"|format(r.public_abs_err) }}</td>
-        <td class="{{ 'yes' if r.high_fc else '' }}">{{ "yes" if r.high_fc else "no" }}</td>
-        <td class="{{ 'yes' if r.high_obs else '' }}">{{ "yes" if r.high_obs else "no" }}</td>
+        <td class="{{ 'bad' if r.high_fc else '' }}">{{ "yes" if r.high_fc else "no" }}</td>
+        <td class="{{ 'bad' if r.high_obs else '' }}">{{ "yes" if r.high_obs else "no" }}</td>
         <td>{{ "hidden" if r.logger_hidden else "seen" }}</td>
       </tr>
     {% endfor %}
     </tbody>
-  </table>
-  </div>
+  </table></div>
+  </details>
+  </section>
   {% endfor %}
 
-  <section class="methods">
+  <section class="read" id="read">
     <h2>How to read this</h2>
-    <ul>
-      <li><strong>Measured</strong>: the highest hourly WBGT estimate during the shift, from the logger at the workplace (air temperature, humidity, 50 mm black globe). WBGT = 0.7·natural wet-bulb + 0.3·globe (indoors). The natural wet-bulb is <em>estimated</em>, not measured; its calibration error is published separately.</li>
-      <li><strong>Site forecast</strong>: the public ICON forecast{{ " (corrected)" if corrected else "" }} plus this site's learned offset, issued the evening before. P80 is the peak-safe value used to set heat levels.</li>
-      <li><strong>Public forecast</strong>: the uncorrected ICON forecast converted to WBGT with no radiant heat. That is the best a shift-setter could get from public data alone.</li>
-      <li><strong>Phase "hidden"</strong>: the model stopped learning from this logger (the "weeks, not forever" test), but the logger kept measuring so the forecast can still be checked.</li>
-      <li><strong>High heat</strong>: WBGT ≥ {{ high }} °C. {{ threshold_source }}</li>
-    </ul>
+    <dl>
+      <dt>Measured</dt><dd>The highest hourly WBGT estimate during the shift, from the logger at the workplace (air temperature, humidity, 50 mm black globe). WBGT = 0.7·natural wet-bulb + 0.3·globe (indoors). The natural wet-bulb is estimated, not measured; its calibration error is published separately.</dd>
+      <dt>Site forecast</dt><dd>The public ICON forecast{{ " (corrected)" if corrected else "" }} plus this site’s learned offset, issued the evening before. P80 is the peak-safe value used to set heat levels.</dd>
+      <dt>Public forecast</dt><dd>The uncorrected ICON forecast converted to WBGT with no radiant heat. That is the best a shift-setter could get from public data alone.</dd>
+      <dt>Phase “hidden”</dt><dd>The model stopped learning from this logger (the “weeks, not forever” test), but the logger kept measuring so the forecast can still be checked.</dd>
+      <dt>High heat</dt><dd>WBGT ≥ {{ high }} °C. {{ threshold_source }}</dd>
+    </dl>
+  </section>
+  <section id="calibration">
     <h2>Logger calibration</h2>
     {% if calibration %}
-    <p>Error of each logger's WBGT against the reference meter during the co-location week. The error is leave-one-logger-out: the wet-bulb constants were fitted without that logger.</p>
-    <div class="scroll"><table>
+    <p class="read">Error of each logger’s WBGT against the reference meter during the co-location week. The error is leave-one-logger-out: the wet-bulb constants were fitted without that logger.</p><br>
+    <div class="scroll"><table class="scores">
       <thead><tr><th>Logger</th><th>Bias</th><th>Mean error</th><th>Max error</th><th>Within ±2 °C</th><th>Pass</th><th>Reference</th></tr></thead>
       <tbody>
       {% for c in calibration %}
@@ -110,10 +115,10 @@
       </tbody>
     </table></div>
     {% else %}
-    <p>No calibration published yet. Until it is, logger WBGT values are uncalibrated estimates.</p>
+    <p class="read">No calibration published yet. Until it is, logger WBGT values are uncalibrated estimates.</p>
     {% endif %}
   </section>
-  <footer>Simmmer · Team SunriseCollector · GSC 2026–27</footer>
+  <br><p class="muted">Updated {{ generated }}. Simmmer, by Team SunriseCollector.</p>
 </main>
 </body>
 </html>

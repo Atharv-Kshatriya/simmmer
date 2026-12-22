@@ -13,16 +13,14 @@ import hashlib
 import hmac
 import time
 from collections import defaultdict
-from importlib import resources
 from pathlib import Path
 
-import jinja2
 import pandas as pd
 import sqlalchemy as sa
 from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 
-from . import db, health, messaging
+from . import db, health, messaging, web
 from .alerts import acknowledge, open_alerts
 from .config import Settings
 from .jobs import active_sites, ensure_media, is_working_day
@@ -33,10 +31,8 @@ COOKIE = "simmmer_admin"
 SESSION_HOURS = 12
 MAX_FAILS, LOCKOUT_S = 5, 15 * 60
 
-_env = jinja2.Environment(
-    autoescape=True,
-    loader=jinja2.FunctionLoader(
-        lambda name: resources.files("simmmer").joinpath("templates", "admin", name).read_text("utf-8")))
+_env = web.environment("admin")
+_env.globals["static"] = "/static"
 
 
 def _sign(token: str, msg: str) -> str:
@@ -77,8 +73,8 @@ def make_router(engine, settings: Settings, clock) -> APIRouter:
     def page(name: str, request: Request, **ctx) -> HTMLResponse:
         c = session_ok(request) if token else None
         html = _env.get_template(name).render(csrf=csrf_for(c) if c else "", channel=settings.channel, **ctx)
-        return HTMLResponse(html, headers={"Cache-Control": "no-store", "X-Frame-Options": "DENY",
-                                           "Referrer-Policy": "no-referrer"})
+        return HTMLResponse(html, headers={**web.HEADERS, "Cache-Control": "no-store",
+                                           "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer"})
 
     # --------------------------------------------------------------- login
     @r.get("/login", response_class=HTMLResponse)

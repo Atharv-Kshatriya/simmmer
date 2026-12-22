@@ -1,12 +1,27 @@
-{% extends "base.html" %}
-{% block title %}Log in · Simmmer review{% endblock %}
-{% block body %}
-<div class="card" style="max-width:420px; margin:60px auto;">
-  <h1>Team login</h1>
-  {% if error %}<div class="err">{{ error }}</div>{% endif %}
-  <form method="post" action="/admin/login">
-    <p><label>Admin token<br><input type="password" name="admin_token" autocomplete="current-password" required style="width:100%; font:inherit; padding:6px 8px; border:1px solid #c9c9cf; border-radius:8px;"></label></p>
-    <button class="primary">Log in</button>
-  </form>
-</div>
-{% endblock %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>Team login · Simmmer</title>
+<meta name="robots" content="noindex">
+{% include "head.html" %}
+</head>
+<body class="gate">
+<div class="view" aria-hidden="true"><img src="{{ static }}/photo/counter.webp?v={{ v }}" alt=""></div>
+<main class="in">
+  <a class="brand" href="/" aria-label="Simmmer home">{% from "logo.html" import logo %}{{ logo() }}</a>
+  <div>
+    <h1>Team login</h1>
+    <p>Check tomorrow’s plans before they go out this evening.</p>
+    <form method="post" action="/admin/login">
+      {% if error %}<div class="err" role="alert">{{ error }}</div>{% endif %}
+      <label for="tok">Team token</label>
+      <div class="field">
+        <input id="tok" type="password" name="admin_token" autocomplete="current-password" required autofocus>
+        <button type="button" data-show="tok" aria-pressed="false" aria-label="Show or hide the token">Show</button>
+      </div>
+      <button class="primary">Log in</button>
+    </form>
+  </div>
+</main>
+</body>
+</html>

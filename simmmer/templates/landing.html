@@ -1,0 +1,76 @@
+{% macro photo(name, alt="") %}<img src="{{ static }}/photo/{{ name }}.webp?v={{ v }}" alt="{{ alt }}" loading="lazy" decoding="async" data-drift>{% endmacro -%}
+{% from "logo.html" import logo, symbol, name -%}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>Simmmer: plan tomorrow’s shift around the heat</title>
+<meta name="description" content="Simmmer tells kitchens, bakeries, laundries and workshops how hot tomorrow will be inside, and when to plan heavy work and breaks.">
+{% include "head.html" %}
+</head>
+<body class="landing">
+<header class="nav">
+  <a class="brand" href="/" aria-label="Simmmer">{{ symbol() }}</a>
+  <nav><a href="#how">How it works</a><a href="#places">Who it’s for</a><a href="#get">What you get</a></nav>
+  {% if login %}<a class="btn light" href="/admin/login">Team login</a>{% endif %}
+</header>
+<main>
+<div class="flight">
+  <div class="stage" aria-hidden="true">
+    {{ name() }}
+    <picture><source media="(max-aspect-ratio: 4/5)" srcset="{{ static }}/flight/tall/000.webp?v={{ v }}"><img src="{{ static }}/flight/wide/000.webp?v={{ v }}" alt="" fetchpriority="high"></picture>
+    <canvas data-flight="{{ static }}/flight" data-sheet="{{ static }}/smoke.webp?v={{ v }}" data-v="{{ v }}"></canvas>
+  </div>
+  <div class="tale">
+    <section class="hero" data-stop="0">
+      <h1>Cooler shifts start the evening before</h1>
+      <p>Simmmer tells hot workplaces how tomorrow will feel inside, and when to plan the heavy work and the breaks.</p>
+      <div class="acts"><a class="btn hot" href="#how">See how it works</a><a class="btn clear" href="#places">Who it’s for</a></div>
+    </section>
+    <ol class="steps" id="how">
+      <li class="step" data-stop=".25"><h2>We start inside</h2><p>The weather report covers the whole city. It never sees the ovens, the irons or the crowded kitchen at lunch. Simmmer looks at the heat where people stand and work.</p></li>
+      <li class="step" data-stop=".5"><h2>You get tomorrow’s plan tonight</h2><p>Every evening, the person running the shift receives one short message: when to do the heavy work, when to slow down and when to rest. One tap says it’s on.</p></li>
+      <li class="step" data-stop=".75"><h2>Breaks land when they matter</h2><p>Heavy jobs move to the cooler hours, and rest comes before people are worn out. Shade, a chair and cool water are ready when the break starts.</p></li>
+      <li class="step" data-stop="1"><h2>Then the next workplace</h2><p>Simmmer settles into one site in a few weeks, then moves on to the next: kitchen by kitchen, street by street.</p></li>
+    </ol>
+  </div>
+</div>
+
+<section class="places" id="places">
+  <h2>Made for places that run hot</h2>
+  <div class="rooms">
+    <article class="room">{{ photo("kitchen") }}<div><h3>Kitchens</h3><p>Hotels, restaurants and canteens</p></div></article>
+    <article class="room">{{ photo("bakery") }}<div><h3>Bakeries</h3><p>Early starts beside hot ovens</p></div></article>
+    <article class="room">{{ photo("laundry") }}<div><h3>Laundries</h3><p>Steam, presses and dryers</p></div></article>
+    <article class="room">{{ photo("forge") }}<div><h3>Workshops</h3><p>Forges, foundries and metalwork</p></div></article>
+  </div>
+</section>
+
+<section class="get" id="get">
+  <div class="shot">{{ photo("board", "A heat board on a kitchen wall. It shows normal, caution and high heat, and the marker is set to caution.") }}</div>
+  <div class="words">
+    <h2>One message, one board, one voice note</h2>
+    <dl>
+      <dt>The message</dt><dd>The supervisor reads tomorrow’s plan on the phone and answers with one tap.</dd>
+      <dt>The board</dt><dd>It hangs by the door and shows what kind of day it is. Each level has its own shape and colour.</dd>
+      <dt>The voice note</dt><dd>The plan, spoken aloud, so nobody needs a phone or has to read.</dd>
+    </dl>
+    <p>English, Hindi and Gujarati are planned from the start.</p>
+  </div>
+</section>
+
+<section class="close">
+  {{ photo("street") }}
+  <div>
+    <h2>See a workplace from the inside</h2>
+    <p>Walk around a kitchen, a bakery, a laundry and a workshop in 3D. Our first pilot is planned for this winter.</p>
+    <div class="acts"><a class="btn hot" href="https://simmmer-site.vercel.app">Open the 3D tour</a>{% if login %}<a class="btn clear" href="/admin/login">Team login</a>{% endif %}</div>
+  </div>
+</section>
+</main>
+<footer class="foot">
+  <a class="brand" href="/" aria-label="Simmmer">{{ logo() }}</a>
+  <span>By Team SunriseCollector, Global Sustainability Challenge 2026–27</span>
+  {% if scoreboard %}<a href="/scoreboard">Public results</a>{% endif %}
+</footer>
+</body>
+</html>

@@ -30,7 +30,7 @@ The code must be in a GitHub repository (private is fine).
 3. **Environment → Add from .env**: paste the contents of `.env.render`.
 4. **Health check path:** `/healthz`. Then create the service.
 
-Addresses: `https://<service>.onrender.com/admin` (team), `/scoreboard` (public), `/v1/readings` (loggers).
+Addresses: `https://<service>.onrender.com/` (public landing page), `/admin` (team), `/scoreboard` (public), `/v1/readings` (loggers).
 
 ## 4. Keep it awake
 

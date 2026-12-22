@@ -2,6 +2,7 @@
 import datetime as dt
 import shutil
 import threading
+import uuid
 from pathlib import Path
 
 import pandas as pd
@@ -148,3 +149,23 @@ def test_saving_many_rows_takes_few_round_trips(engine):
         assert len(sent) == 5
         assert conn.execute(sa.select(sa.func.count()).select_from(db.reading_hourly)).scalar() == 1200
         assert conn.execute(sa.select(db.reading_hourly.c.wbgt).order_by(db.reading_hourly.c.hour_ts)).first()[0] == 33.0
+
+
+def test_other_postgres_roles_see_and_change_nothing(engine):
+    if engine.dialect.name != "postgresql":
+        pytest.skip("PostgreSQL only")
+    role = f"public_{uuid.uuid4().hex}"
+    with engine.begin() as conn:
+        add_site(conn)
+    db.init_db(engine)                                   # safe to repeat
+    with engine.connect() as conn, conn.begin() as tr:   # rolled back, role included
+        schema = conn.execute(sa.text("SELECT current_schema()")).scalar()
+        conn.execute(sa.text(f'CREATE ROLE "{role}"'))
+        conn.execute(sa.text(f'GRANT USAGE ON SCHEMA "{schema}" TO "{role}"'))
+        conn.execute(sa.text(f'GRANT ALL ON ALL TABLES IN SCHEMA "{schema}" TO "{role}"'))
+        count = sa.select(sa.func.count()).select_from(db.site)
+        assert conn.execute(count).scalar() == 1
+        conn.execute(sa.text(f'SET LOCAL ROLE "{role}"'))
+        assert conn.execute(count).scalar() == 0
+        assert conn.execute(sa.update(db.site).values(alias="x")).rowcount == 0
+        tr.rollback()

@@ -8,7 +8,7 @@ Neither company's pricing page says whether sign-up needs a card. If either one 
 ## 1. Database (Supabase)
 
 1. Sign up at [supabase.com](https://supabase.com) and create a project. Save the database password. Any region works, but note it for step 3.
-2. **Turn the Data API off** (an option when creating the project, or later in the project's API settings). Simmmer does not use it, and it would open the tables to anyone holding the project's public key.
+2. **Turn the Data API off** (an option when creating the project, or later in the project's API settings). Simmmer does not use it. The tables are also locked with row-level security, so this is a second lock, not the only one.
 3. Click **Connect** and copy the **Session pooler** connection string (port `5432`). The direct connection is IPv6-only, which Render cannot reach, and the transaction pooler (port `6543`) is not suitable.
 
 ## 2. Settings file (laptop, once)

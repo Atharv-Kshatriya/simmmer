@@ -246,6 +246,19 @@ def make_engine(url: str) -> Engine:
 
 def init_db(engine: Engine) -> None:
     metadata.create_all(engine)
+    if engine.dialect.name == "postgresql":
+        _lock_tables(engine)
+
+
+def _lock_tables(engine: Engine) -> None:
+    """Turn on row-level security with no policies: only the tables' owner (Simmmer) gets in.
+    Supabase otherwise lets its public roles read and change every table through its Data API."""
+    with engine.begin() as conn:
+        is_open = conn.execute(sa.text(
+            "SELECT relname FROM pg_class WHERE relkind = 'r' AND NOT relrowsecurity"
+            " AND relnamespace = current_schema()::regnamespace")).scalars().all()
+        for name in metadata.tables.keys() & set(is_open):
+            conn.execute(sa.text(f'ALTER TABLE "{name}" ENABLE ROW LEVEL SECURITY'))
 
 
 # --------------------------------------------------------------------------- upserts

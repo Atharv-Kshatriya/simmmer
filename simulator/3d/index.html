@@ -978,8 +978,13 @@ function build3d() {
       const grp = g.scene, parts = {}; grp.updateMatrixWorld(true);
       grp.traverse(o => { if (!o.isMesh) return; const baked = !!o.geometry.attributes.uv2, m = o.material; if (baked) m.lightMap = base; if (m.map) m.map.anisotropy = 8; if (m.normalMap) m.normalMap.anisotropy = 4; if (m.name === 'glass') { m.transparent = true; m.opacity = 0.22; m.depthWrite = false; } real(m, baked); const top = o.parent === grp || !o.parent.name ? o : o.parent; parts[top.name] = top; });
       cur = grp; const e = BUILD[id](parts, grp); cur = scene; Object.assign(e, { group: grp, fireMap, env: reflections(pano) }); grp.visible = false; scene.add(grp);
-      renderer.initTexture(base); renderer.initTexture(fireMap); return e;
+      renderer.initTexture(base); renderer.initTexture(fireMap); setTimeout(warm, 1500); return e;
     }).catch(err => { delete envs[id]; throw err; });
+  }
+  let warmed = false;
+  async function warm() {   // fetch the other rooms' files ahead of the first click, not on phones or saved data
+    if (warmed || navigator.connection?.saveData || matchMedia('(max-width: 760px)').matches) return; warmed = true;
+    for (const { id } of SITES) if (!envs[id]) for (const f of ['.glb', '-base.webp', '-fire.webp', '-env.webp']) { try { await (await fetch(HERE + id + f, { priority: 'low' })).arrayBuffer(); } catch { return; } }
   }
   let env = null, want = 0;
 

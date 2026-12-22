@@ -261,23 +261,37 @@ def _insert(conn: Connection, table: sa.Table):
     return insert(table)
 
 
-def insert_ignore(conn: Connection, table: sa.Table, rows: Sequence[Mapping]) -> int:
+BATCH = 500      # rows per statement: few network round trips, well under both parameter limits
+
+
+def _batches(rows: Iterable[Mapping]) -> Iterable[list[dict]]:
+    """Lists of up to BATCH rows with the same columns, as a multi-row INSERT needs."""
+    groups: dict[frozenset, list[dict]] = {}
+    for row in rows:
+        groups.setdefault(frozenset(row), []).append(dict(row))
+    for group in groups.values():
+        for i in range(0, len(group), BATCH):
+            yield group[i:i + BATCH]
+
+
+def insert_ignore(conn: Connection, table: sa.Table, rows: Iterable[Mapping]) -> int:
     """Insert rows, silently skipping primary-key duplicates. Returns rows inserted."""
     inserted = 0
-    for row in rows:  # row-by-row so rowcount is exact on both dialects
+    for batch in _batches(rows):
         # psycopg only reports how many rows an INSERT wrote if SQLAlchemy is asked to keep it.
-        res = conn.execute(_insert(conn, table).values(**row).on_conflict_do_nothing(),
+        res = conn.execute(_insert(conn, table).values(batch).on_conflict_do_nothing(),
                            execution_options={"preserve_rowcount": True})
         inserted += max(res.rowcount or 0, 0)
     return inserted
 
 
 def upsert(conn: Connection, table: sa.Table, rows: Iterable[Mapping]) -> None:
-    """Insert or update on primary key."""
+    """Insert or update on primary key. If a key repeats, the last row wins."""
     pk = [c.name for c in table.primary_key.columns]
-    for row in rows:
-        stmt = _insert(conn, table).values(**row)
-        updates = {k: stmt.excluded[k] for k in row if k not in pk}
+    latest = {tuple(row[k] for k in pk): row for row in rows}   # one statement may touch a key once
+    for batch in _batches(latest.values()):
+        stmt = _insert(conn, table).values(batch)
+        updates = {k: stmt.excluded[k] for k in batch[0] if k not in pk}
         stmt = stmt.on_conflict_do_update(index_elements=pk, set_=updates) if updates \
             else stmt.on_conflict_do_nothing()
         conn.execute(stmt)

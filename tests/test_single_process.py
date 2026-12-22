@@ -134,3 +134,17 @@ def test_table_copy_backup_opens_in_simmmer(engine, tmp_path):
     with db.make_engine(f"sqlite:///{(tmp_path / 'copy.sqlite').as_posix()}").connect() as conn:
         assert jobs.get_site(conn, "K-01")["alias"] == "Kitchen K-01"
         assert conn.execute(sa.select(db.plan.c.detail)).scalar()["hottest"] == 33.2
+
+
+def test_saving_many_rows_takes_few_round_trips(engine):
+    t0 = dt.datetime(2027, 3, 1)
+    rows = [{"site_id": "K-01", "hour_ts": t0 + dt.timedelta(hours=h), "wbgt": 30.0, "n": 60} for h in range(1200)]
+    sent = []
+    with engine.begin() as conn:
+        add_site(conn)
+        sa.event.listen(engine, "before_cursor_execute", lambda *a: sent.append(a[2]))
+        assert db.insert_ignore(conn, db.reading_hourly, rows[:700] + rows[:10]) == 700    # repeats skipped
+        db.upsert(conn, db.reading_hourly, rows + [{**rows[0], "wbgt": 33.0}])             # last one wins
+        assert len(sent) == 5
+        assert conn.execute(sa.select(sa.func.count()).select_from(db.reading_hourly)).scalar() == 1200
+        assert conn.execute(sa.select(db.reading_hourly.c.wbgt).order_by(db.reading_hourly.c.hour_ts)).first()[0] == 33.0

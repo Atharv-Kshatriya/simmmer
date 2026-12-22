@@ -7,7 +7,7 @@ Neither company's pricing page says whether sign-up needs a card. If either one 
 
 ## 1. Database (Supabase)
 
-1. Sign up at [supabase.com](https://supabase.com) and create a project. Region: **Singapore**. Save the database password.
+1. Sign up at [supabase.com](https://supabase.com) and create a project. Save the database password. Any region works, but note it for step 3.
 2. **Turn the Data API off** (an option when creating the project, or later in the project's API settings). Simmmer does not use it, and it would open the tables to anyone holding the project's public key.
 3. Click **Connect** and copy the **Session pooler** connection string (port `5432`). The direct connection is IPv6-only, which Render cannot reach, and the transaction pooler (port `6543`) is not suitable.
 
@@ -26,7 +26,7 @@ Keep a second copy of `SIMMMER_CONTACT_KEY` somewhere safe: without it, stored p
 The code must be in a GitHub repository (private is fine).
 
 1. Sign in at [render.com](https://render.com) with GitHub. **New → Web Service**, then pick the repository and branch.
-2. Language **Docker**, region **Singapore**, instance type **Free**.
+2. Language **Docker**, instance type **Free**, and the Render region nearest the database: **Frankfurt** for a European Supabase region, **Singapore** for an Asian one. The host name in the connection string shows the region (`eu-west-1` is Ireland).
 3. **Environment → Add from .env**: paste the contents of `.env.render`.
 4. **Health check path:** `/healthz`. Then create the service.
 

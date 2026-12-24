@@ -34,7 +34,7 @@ build-backend = "setuptools.build_meta"
 include = ["simmmer*"]
 
 [tool.setuptools.package-data]
-simmmer = ["thresholds.yaml", "static/*", "static/*/*", "static/*/*/*", "templates/*.html", "templates/admin/*.html", "messages/*.yaml"]
+simmmer = ["thresholds.yaml", "static/*", "static/*/*", "static/*/*/*", "templates/*.html", "templates/admin/*.html", "templates/portal/*.html", "messages/*.yaml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

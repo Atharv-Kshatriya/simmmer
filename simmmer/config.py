@@ -55,6 +55,9 @@ class Settings:
     whatsapp_followup_template: str = "heat_plan_followup"
     # Team alerts: optional JSON webhook (Slack/Discord/Teams-compatible "text" payload)
     alert_webhook_url: str | None = None
+    # Optional Google OAuth credentials for the supervisor portal (/portal/google)
+    google_client_id: str | None = None
+    google_client_secret: str | None = None
     # Ingest rate limit per device
     ingest_max_per_minute: int = 30
     # One-process hosting (free web hosts): `serve` also runs the scheduler and shows the public
@@ -89,6 +92,8 @@ def get_settings() -> Settings:
         whatsapp_plan_template=_env("WHATSAPP_PLAN_TEMPLATE", "heat_plan"),
         whatsapp_followup_template=_env("WHATSAPP_FOLLOWUP_TEMPLATE", "heat_plan_followup"),
         alert_webhook_url=_env("SIMMMER_ALERT_WEBHOOK_URL"),
+        google_client_id=_env("GOOGLE_CLIENT_ID"),
+        google_client_secret=_env("GOOGLE_CLIENT_SECRET"),
         ingest_max_per_minute=int(_env("SIMMMER_INGEST_MAX_PER_MINUTE", "30")),
         single_process=_env("SIMMMER_SINGLE_PROCESS", "0").lower() in ("1", "true", "yes"),
         qc_lookback_hours=int(_env("SIMMMER_QC_LOOKBACK_HOURS", "48")),

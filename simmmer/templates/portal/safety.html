@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Site Safety Guidelines — Simmmer{% endblock %}
+{% block view %}<img class="roofs place" src="{{ photo(chosen_type) }}" alt="">{% endblock %}
+{% block sill %}
+  <div class="say">
+    <p><a href="/portal/">← Back to dashboard</a></p>
+    <h1>Site safety guidelines</h1>
+    <p>Practical heat-relief precautions tailored to {{ guide.site_label }} — including when urgent work cannot move out of hot hours.</p>
+  </div>
+{% endblock %}
+{% block body %}
+<form class="panel relief-filter" method="get" action="/portal/safety">
+  <label>Site type
+    <select name="site_type">
+      {% for key, label in site_types.items() %}
+      <option value="{{ key }}" {% if chosen_type == key %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Heat level
+    <select name="level">
+      {% for key, label in level_labels.items() %}
+      <option value="{{ key }}" {% if chosen_level == key %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="check-inline">
+    <input type="hidden" name="deadline" value="0">
+    <input type="checkbox" name="deadline" value="1" {% if deadline_locked %}checked{% endif %}>
+    <span>Fixed deadline / cannot shift hours</span>
+  </label>
+  <button class="primary">Show guidelines</button>
+</form>
+
+<section class="relief-hero">
+  <p class="chips">{{ level(guide.level) }} <span class="st">{{ guide.site_label }}</span></p>
+  <h2>{{ guide.headline }}</h2>
+  <p class="muted">{{ guide.why_hot }}</p>
+</section>
+
+<div class="relief-grid">
+  {% for item in guide.fixed_deadline %}
+  <article class="panel relief-card">
+    <div class="relief-meta">{{ level(item.when) }} <span class="st">{{ item.cost }}</span></div>
+    <h3>{{ item.title }}</h3>
+    <p>{{ item.detail }}</p>
+    <p class="impact"><strong>Expected relief:</strong> {{ item.impact }}</p>
+  </article>
+  {% endfor %}
+</div>
+
+<div class="grid">
+  <section>
+    <h2>Engineering &amp; site fixes</h2>
+    {% for eng in guide.engineering %}
+    <div class="panel">
+      <div class="relief-meta"><strong>{{ eng.title }}</strong> <span class="st">{{ eng.cost }}</span></div>
+      <p>{{ eng.detail }}</p>
+    </div>
+    {% endfor %}
+  </section>
+  <section>
+    <h2>Hydration, recovery &amp; emergency signs</h2>
+    <div class="panel"><ul class="check">{% for tip in guide.recovery %}<li>{{ tip }}</li>{% endfor %}</ul></div>
+  </section>
+</div>
+{% endblock %}

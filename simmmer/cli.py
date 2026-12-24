@@ -33,6 +33,13 @@ def cmd_init_db(a):
     print(f"database ready: {engine.url.render_as_string(hide_password=True)}")
 
 
+def cmd_seed_demo(a):
+    from .demo_seed import ensure_default_demo
+    engine, s = _engine()
+    info = ensure_default_demo(engine, settings=s, tz=s.tz)
+    print(f"seeded simulated demo logger data: {info}")
+
+
 def cmd_add_site(a):
     engine, _ = _engine()
     start, end = a.shift.split("-")
@@ -341,6 +348,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = p.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("init-db", help="create tables").set_defaults(func=cmd_init_db)
+    sub.add_parser("seed-demo", help="seed simulated logger data and 5-day plans").set_defaults(func=cmd_seed_demo)
 
     s = sub.add_parser("add-site", help="register a workplace")
     s.add_argument("--site-id", required=True)

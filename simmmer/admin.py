@@ -654,7 +654,8 @@ def make_router(engine, settings: Settings, clock) -> APIRouter:
     @r.post("/workers")
     def add_pilot_worker(request: Request, csrf: str = Form(...), site_id: str = Form(...),
                          worker_code: str = Form(...), display_name: str = Form(""),
-                         phone: str = Form(...), station_role: str = Form("general"),
+                         phone: str = Form(...), shift_start: str = Form("09:00"),
+                         shift_end: str = Form("18:00"), station_role: str = Form("general"),
                          rotation_group: str = Form("A"), language: str = Form("en"),
                          consent: str = Form("")):
         me = require(request, csrf)
@@ -667,7 +668,8 @@ def make_router(engine, settings: Settings, clock) -> APIRouter:
                 worker_pilot.add_worker(
                     conn, settings, site_id, worker_code, phone, now(),
                     display_name=display_name, station_role=station_role,
-                    rotation_group=rotation_group, language=language,
+                    rotation_group=rotation_group, shift_start=shift_start,
+                    shift_end=shift_end, language=language,
                 )
                 accounts.record(conn, me, "Enrolled a pilot worker for WhatsApp updates", now(), note=f"{site_id} / {worker_code}")
         except ValueError as e:

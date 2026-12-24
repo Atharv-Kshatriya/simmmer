@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}Shift Plan {{ p.for_date.strftime("%d %b") }} — {{ p.alias }}{% endblock %}
+{% block sill %}
+  <div class="say">
+    <p><a href="/portal/">← Back to dashboard</a></p>
+    <h1>{{ p.for_date.strftime("%A, %d %B") }}</h1>
+    <p class="chips">{{ level(p.level_max) }} {{ status(p.status) }} {% if is_tomorrow %}<span class="st st-pending_review">Fix 24 h ahead</span>{% endif %}</p>
+  </div>
+{% endblock %}
+{% block body %}
+{% if msg %}<div class="msg" role="status">{{ msg }}</div>{% endif %}
+
+<div class="sheet">
+  <section class="a-msg">
+    <h2>Shift plan message</h2>
+    <div class="chat"><pre class="bubble" id="msgtext">{{ p.message_text }}</pre></div>
+    <div class="row"><button type="button" data-copy="msgtext">Copy message</button></div>
+  </section>
+
+  <section class="a-do">
+    <h2>Supervisor decision</h2>
+    <div class="panel lead">
+      <form class="ask" method="post" action="/portal/plans/{{ p.id }}/accept">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="primary">Accept &amp; share with {{ workers|length }} worker{{ "" if workers|length == 1 else "s" }} on WhatsApp</button>
+      </form>
+      <form class="ask" method="post" action="/portal/plans/{{ p.id }}/deny">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label class="whole">Deny &amp; suggest a new plan — why doesn’t this work?
+          <select name="deny_reason">
+            {% for key, label in deny_reasons.items() %}
+            <option value="{{ key }}" {% if deny_reason == key %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>Note (optional) <input type="text" name="note" placeholder="e.g. peak rush order"></label>
+        <button class="danger">Deny &amp; suggest new plan</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="a-day">
+    <h2>Heat through the shift</h2>
+    <ol class="hours">
+      {% set top = (hourly|map(attribute=2)|list + [1])|max %}
+      {% for ts, lvl, v in hourly %}
+      <li><span>{{ ts.strftime("%H:%M") }}</span><i class="h-{{ lvl }}" style="--n:{{ "%.3f"|format(v / top) }}"></i><b>{{ "%.1f"|format(v) }} °C</b>{{ level(lvl) }}</li>
+      {% endfor %}
+    </ol>
+  </section>
+</div>
+
+<section class="pilot-band" id="worker-pilot">
+  <div class="band-head">
+    <div>
+      <h2>Individual worker WhatsApp plans</h2>
+      <p class="muted">Tailored to each worker’s regular shift timing, rotation group, and safety precautions.</p>
+    </div>
+    <div class="row">
+      <a class="btn" href="/portal/workers">Manage workers ({{ workers|length }})</a>
+      {% if dispatches|selectattr("status", "equalto", "ready")|list %}
+      <form method="post" action="/portal/plans/{{ p.id }}/dispatches/mark-all-sent">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="primary">Mark all sent</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+  {% if dispatches %}
+  <div class="worker-cards">
+    {% for d in dispatches %}
+    <article class="panel worker-card">
+      <div class="worker-top">
+        <div>
+          <strong>{{ d.display_name or d.worker_code }} ({{ d.worker_code }})</strong>
+          <div class="muted">{{ d.role_label }} · Group {{ d.rotation_group }} · ••••{{ d.phone_last4 or "—" }}</div>
+        </div>
+        <span class="st st-{{ 'sent' if d.status == 'sent' else 'pending_review' }}">{{ d.status }}</span>
+      </div>
+      <details>
+        <summary>Preview detailed shift message</summary>
+        <pre class="bubble compact" id="wmsg-{{ d.id }}">{{ d.message_text }}</pre>
+      </details>
+      <div class="row">
+        {% if d.wa_url %}<a class="btn primary" href="{{ d.wa_url }}" target="_blank" rel="noopener noreferrer">Send on WhatsApp</a>{% endif %}
+        <button type="button" data-copy="wmsg-{{ d.id }}">Copy</button>
+        {% if d.status == "ready" %}
+        <form method="post" action="/portal/plans/{{ p.id }}/dispatches/{{ d.id }}/sent">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button>Mark sent</button>
+        </form>
+        {% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="panel"><p>Click <strong>Accept &amp; share on WhatsApp</strong> above to generate personalized plans for all {{ workers|length }} active worker(s).</p></div>
+  {% endif %}
+</section>
+
+<section class="pilot-band" id="alternatives">
+  <div class="band-head">
+    <div>
+      <h2>{% if show_suggestions %}Suggested new plans{% else %}Customize shift (model-organized){% endif %}</h2>
+      <p class="muted">Every plan keeps full shift length (no hours cut) while avoiding hot hours or adding active cooling for fixed deadlines.</p>
+    </div>
+    <a class="btn" href="/portal/safety">Safety guidelines →</a>
+  </div>
+  <div class="alt-grid">
+    {% for alt in alternatives %}
+    <article class="panel alt-card{% if show_suggestions and loop.first %} recommended{% endif %}">
+      <div class="alt-top"><span class="st {% if show_suggestions and loop.first %}st-pending_review{% endif %}">{{ alt.tag }}</span>{{ level(alt.level_max) }}</div>
+      <h3>{{ alt.title }}</h3>
+      <p class="muted">{{ alt.why }}</p>
+      <dl class="alt-stats">
+        <div><dt>Shift</dt><dd>{{ alt.shift_start }}–{{ alt.shift_end }}</dd></div>
+        <div><dt>Peak</dt><dd>{{ "%.1f °C"|format(alt.peak_wbgt) }}</dd></div>
+        <div><dt>Crews</dt><dd>{{ alt.rotation_groups }}</dd></div>
+      </dl>
+      <p class="fine"><strong>Relief:</strong> {{ alt.relief_highlight }}</p>
+      <form class="row" method="post" action="/portal/plans/{{ p.id }}/apply-choice">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="mode" value="{{ alt.mode }}">
+        <input type="hidden" name="shift_offset_h" value="{{ alt.offset_h }}">
+        <input type="hidden" name="heavy_pref" value="{{ alt.heavy_pref }}">
+        <input type="hidden" name="break_style" value="{{ alt.break_style }}">
+        <input type="hidden" name="rotation_groups" value="{{ alt.rotation_groups }}">
+        <button>Apply</button>
+        <button class="primary" name="accept_now" value="1">Apply &amp; accept</button>
+      </form>
+    </article>
+    {% endfor %}
+  </div>
+  <details class="panel choice-builder" {% if show_suggestions %}open{% endif %}>
+    <summary>Build custom shift per supervisor choice</summary>
+    <form class="ask choice-form" method="post" action="/portal/plans/{{ p.id }}/apply-choice">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label>Strategy <select name="mode">{% for key, info in modes.items() %}<option value="{{ key }}" {% if sup_choice.get("mode") == key %}selected{% endif %}>{{ info.label }}</option>{% endfor %}</select></label>
+      <label>Shift timing <select name="shift_offset_h">{% for val, label in shift_offsets %}<option value="{{ val }}" {% if sup_choice.get("shift_offset_h", 0) == val %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+      <label>Heavy work <select name="heavy_pref">{% for key, label in heavy_prefs.items() %}<option value="{{ key }}" {% if sup_choice.get("heavy_pref") == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+      <label>Break pattern <select name="break_style">{% for key, label in break_styles.items() %}<option value="{{ key }}" {% if sup_choice.get("break_style") == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+      <label>Crews <select name="rotation_groups">{% for g in (2, 3, 4) %}<option value="{{ g }}" {% if sup_choice.get("rotation_groups", 2) == g %}selected{% endif %}>{{ g }} crews</option>{% endfor %}</select></label>
+      <div class="row whole"><button class="primary">Build organized plan</button><button name="accept_now" value="1">Build, accept &amp; send</button></div>
+    </form>
+  </details>
+</section>
+{% endblock %}

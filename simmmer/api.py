@@ -218,7 +218,9 @@ def create_app(engine: Engine | None = None,
             stats = handle_webhook(conn, settings, payload, clock())
         return stats
 
-    # ------------------------------------------------------------------ review screen
+    # ------------------------------------------------------------------ review screen & supervisor portal
     from .admin import make_router
+    from .portal import make_router as make_portal_router
     app.include_router(make_router(engine, settings, clock))
+    app.include_router(make_portal_router(engine, settings, clock))
     return app

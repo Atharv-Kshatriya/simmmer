@@ -1,0 +1,42 @@
+{% from "logo.html" import logo -%}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>Continue with Google (Demo) — Simmmer</title>
+<meta name="robots" content="noindex">
+{% include "head.html" %}
+</head>
+<body>
+<div class="gate">
+  <div class="view"><img src="{{ static }}/photo/whatsapp.webp?v={{ v }}" alt="WhatsApp shift plan sharing"></div>
+  <div class="in">
+    <a class="brand" href="/" aria-label="Simmmer home">{{ logo() }}</a>
+    <div>
+      <h1>Google Sign-In</h1>
+      <p>Demo mode: <code>GOOGLE_CLIENT_ID</code> is not configured on this server yet. Enter a Google email and workplace type to test the full supervisor dashboard right away.</p>
+      {% if error %}<div class="err" role="alert">{{ error }}</div>{% endif %}
+
+      <form method="post" action="/portal/google/demo">
+        <label for="email">Google email</label>
+        <div class="field"><input id="email" name="email" type="email" required value="supervisor.demo@gmail.com"></div>
+        <label for="sname">Supervisor name</label>
+        <div class="field"><input id="sname" name="supervisor_name" type="text" required value="Demo Supervisor"></div>
+        <label for="stype">Type of site</label>
+        <div class="field">
+          <select id="stype" name="site_type">
+            {% for key, label in site_types.items() %}
+            <option value="{{ key }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <label for="wname">Workplace name</label>
+        <div class="field"><input id="wname" name="workplace_name" type="text" value="Sunrise Kitchen"></div>
+        <input type="hidden" name="city" value="Ahmedabad">
+        <button class="primary">Continue with Google (Demo)</button>
+      </form>
+      <p class="hint"><a href="/portal/login">← Back to login</a></p>
+    </div>
+  </div>
+</div>
+</body>
+</html>

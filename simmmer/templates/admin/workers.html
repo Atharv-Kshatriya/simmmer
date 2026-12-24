@@ -19,12 +19,13 @@
     <h2>Enrolled workers ({{ workers|length }})</h2>
     {% if workers %}
     <table class="stack">
-      <thead><tr><th>Worker</th><th>Site</th><th>Station</th><th>Group</th><th>WhatsApp</th><th>Lang</th><th></th></tr></thead>
+      <thead><tr><th>Worker</th><th>Site</th><th>Regular shift</th><th>Station</th><th>Group</th><th>WhatsApp</th><th>Lang</th><th></th></tr></thead>
       <tbody>
       {% for w in workers %}
         <tr>
           <td><strong>{{ w.worker_code }}</strong>{% if w.display_name %}<br><span class="muted">{{ w.display_name }}</span>{% endif %}</td>
           <td data-l="Site">{{ w.alias }}</td>
+          <td data-l="Regular shift">{{ w.shift_start }}–{{ w.shift_end }}</td>
           <td data-l="Station">{{ station_roles.get(w.station_role, w.station_role) }}</td>
           <td data-l="Group"><span class="st">Group {{ w.rotation_group }}</span></td>
           <td data-l="WhatsApp">••••{{ w.phone_last4 or "—" }}</td>
@@ -78,6 +79,10 @@
       <label>Worker code <input type="text" name="worker_code" required placeholder="W-01" autocomplete="off"></label>
       <label>Name or nickname (optional) <input type="text" name="display_name" placeholder="e.g. Raju" autocomplete="off"></label>
       <label>WhatsApp number <input type="text" name="phone" required placeholder="+91 98123 45678" autocomplete="off"></label>
+      <div class="two-fields">
+        <label>Regular shift start <input type="time" name="shift_start" value="09:00" required></label>
+        <label>Regular shift end <input type="time" name="shift_end" value="18:00" required></label>
+      </div>
       <label>Station / role
         <select name="station_role">
           {% for key, label in station_roles.items() %}

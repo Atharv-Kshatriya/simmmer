@@ -1,0 +1,39 @@
+{% from "logo.html" import logo -%}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>Supervisor Login — Simmmer</title>
+<meta name="robots" content="noindex">
+{% include "head.html" %}
+</head>
+<body>
+<div class="gate">
+  <div class="view"><img src="{{ static }}/photo/whatsapp.webp?v={{ v }}" alt="Kitchen supervisor checking tomorrow’s heat-safe shift plan on WhatsApp"></div>
+  <div class="in">
+    <a class="brand" href="/" aria-label="Simmmer home">{{ logo() }}</a>
+    <div>
+      <h1>Supervisor portal</h1>
+      <p>Finalize tomorrow’s shift 24 hours ahead, manage workers, get site safety guidelines, and share plans on WhatsApp.</p>
+      {% if error %}<div class="err" role="alert">{{ error }}</div>{% endif %}
+
+      <a class="btn google-btn" href="/portal/google">
+        <span class="g-badge" aria-hidden="true">G</span>
+        <span>Continue with Google{% if not google_oauth %} (Demo){% endif %}</span>
+      </a>
+      <p class="divider-or"><span>or sign in with workplace email</span></p>
+
+      <form method="post" action="/portal/login">
+        <label for="email">Workplace email</label>
+        <div class="field"><input id="email" name="email" type="email" value="{{ email }}" placeholder="you@workplace.com" required autocomplete="email"></div>
+        <label for="pw">Password</label>
+        <div class="field"><input id="pw" name="password" type="password" required autocomplete="current-password"><button type="button" data-show="pw" aria-pressed="false">Show</button></div>
+        <button class="primary">Sign in to dashboard</button>
+      </form>
+
+      <p class="hint">New workplace? <a href="/portal/signup"><strong>Create a new supervisor account →</strong></a></p>
+      <p class="hint muted">Demo note: every account loads the same simulated logger data so you can test forecasts &amp; WhatsApp dispatch immediately.</p>
+    </div>
+  </div>
+</div>
+</body>
+</html>

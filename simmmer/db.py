@@ -264,6 +264,8 @@ pilot_worker = sa.Table(
     sa.Column("display_name", sa.String),
     sa.Column("station_role", sa.String, nullable=False, default="general"),
     sa.Column("rotation_group", sa.String, nullable=False, default="A"),
+    sa.Column("shift_start", sa.String, nullable=False, default="09:00"),
+    sa.Column("shift_end", sa.String, nullable=False, default="18:00"),
     sa.Column("language", sa.String, nullable=False, default="en"),
     sa.Column("phone_enc", sa.Text, nullable=False),
     sa.Column("phone_hash", sa.String, nullable=False),
@@ -271,6 +273,31 @@ pilot_worker = sa.Table(
     sa.Column("encrypted", sa.Boolean, nullable=False, default=True),
     sa.Column("consent_ts", sa.DateTime, nullable=False),
     sa.Column("active", sa.Boolean, nullable=False, default=True),
+)
+
+supervisor_account = sa.Table(
+    # Self-service supervisor accounts for the workplace login portal (/portal).
+    "supervisor_account", metadata,
+    sa.Column("id", sa.Integer, primary_key=True, autoincrement=True),
+    sa.Column("email", sa.String, nullable=False, unique=True),
+    sa.Column("supervisor_name", sa.String, nullable=False),
+    sa.Column("site_id", sa.String, sa.ForeignKey("site.site_id"), nullable=False),
+    sa.Column("site_type", sa.String, nullable=False, default="kitchen"),
+    sa.Column("workplace_name", sa.String, nullable=False),
+    sa.Column("city", sa.String, nullable=False, default="Ahmedabad"),
+    sa.Column("auth_provider", sa.String, nullable=False, default="email"),   # email | google
+    sa.Column("password_hash", sa.String),
+    sa.Column("active", sa.Boolean, nullable=False, default=True),
+    sa.Column("created_ts", sa.DateTime, nullable=False),
+    sa.Column("last_login_ts", sa.DateTime),
+)
+
+supervisor_session = sa.Table(
+    "supervisor_session", metadata,
+    sa.Column("token_hash", sa.String, primary_key=True),
+    sa.Column("supervisor_id", sa.Integer, sa.ForeignKey("supervisor_account.id"), nullable=False, index=True),
+    sa.Column("created_ts", sa.DateTime, nullable=False),
+    sa.Column("expires_ts", sa.DateTime, nullable=False),
 )
 
 worker_dispatch = sa.Table(
@@ -316,8 +343,22 @@ def make_engine(url: str) -> Engine:
 
 def init_db(engine: Engine) -> None:
     metadata.create_all(engine)
+    _ensure_pilot_worker_shift_cols(engine)
     if engine.dialect.name == "postgresql":
         _lock_tables(engine)
+
+
+def _ensure_pilot_worker_shift_cols(engine: Engine) -> None:
+    """Keep older pilot_worker tables compatible with per-worker regular shift columns."""
+    insp = sa.inspect(engine)
+    if "pilot_worker" not in insp.get_table_names():
+        return
+    cols = {c["name"] for c in insp.get_columns("pilot_worker")}
+    with engine.begin() as conn:
+        if "shift_start" not in cols:
+            conn.execute(sa.text("ALTER TABLE pilot_worker ADD COLUMN shift_start VARCHAR DEFAULT '09:00' NOT NULL"))
+        if "shift_end" not in cols:
+            conn.execute(sa.text("ALTER TABLE pilot_worker ADD COLUMN shift_end VARCHAR DEFAULT '18:00' NOT NULL"))
 
 
 def _lock_tables(engine: Engine) -> None:

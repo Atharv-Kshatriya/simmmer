@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Workers &amp; Regular Shifts — {{ sup.workplace_name }}{% endblock %}
+{% block sill %}
+  <div class="say">
+    <p><a href="/portal/">← Back to dashboard</a></p>
+    <h1>Workers &amp; regular shifts</h1>
+    <p>Add each worker’s phone number and regular shift hours. Simmmer sends their personalized, shift-wise heat plan on WhatsApp 24 hours before work.</p>
+  </div>
+{% endblock %}
+{% block body %}
+{% if msg %}<div class="msg" role="status">{{ msg }}</div>{% endif %}
+{% if error %}<div class="err" role="alert">{{ error }}</div>{% endif %}
+
+<div class="crew">
+  <section>
+    <h2>Active workers ({{ workers|length }})</h2>
+    {% if workers %}
+    <table class="stack">
+      <thead><tr><th>Worker</th><th>Regular shift</th><th>Station</th><th>Group</th><th>WhatsApp</th><th></th></tr></thead>
+      <tbody>
+      {% for w in workers %}
+        <tr>
+          <td><strong>{{ w.display_name or w.worker_code }}</strong><br><span class="muted">{{ w.worker_code }}</span></td>
+          <td data-l="Regular shift"><strong>{{ w.shift_start }}–{{ w.shift_end }}</strong></td>
+          <td data-l="Station">{{ station_roles.get(w.station_role, w.station_role) }}</td>
+          <td data-l="Group"><span class="st">Group {{ w.rotation_group }}</span></td>
+          <td data-l="WhatsApp">••••{{ w.phone_last4 or "—" }}</td>
+          <td>
+            <form method="post" action="/portal/workers/{{ w.id }}/remove">
+              <input type="hidden" name="csrf" value="{{ csrf }}">
+              <button class="danger">Remove</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty"><h2>No workers yet</h2><p>Add your team on the right with their regular shift hours and WhatsApp number.</p></div>
+    {% endif %}
+  </section>
+
+  <section>
+    <h2>Add worker</h2>
+    <form class="panel add" method="post" action="/portal/workers">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label>Worker name <input type="text" name="display_name" required placeholder="e.g. Meena"></label>
+      <label>Worker code (optional) <input type="text" name="worker_code" placeholder="W-01"></label>
+      <label>WhatsApp phone number <input type="text" name="phone" required placeholder="+91 98123 45678"></label>
+      <div class="two-fields">
+        <label>Regular shift start <input type="time" name="shift_start" value="09:00" required></label>
+        <label>Regular shift end <input type="time" name="shift_end" value="18:00" required></label>
+      </div>
+      <label>Station / role
+        <select name="station_role">
+          {% for key, label in station_roles.items() %}
+          <option value="{{ key }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Rotation group (staggered break offset)
+        <select name="rotation_group">
+          <option value="A">Group A (break at :00)</option>
+          <option value="B">Group B (break at :15)</option>
+          <option value="C">Group C (break at :30)</option>
+          <option value="D">Group D (break at :45)</option>
+        </select>
+      </label>
+      <label>Message language
+        <select name="language">
+          <option value="en">English</option>
+          <option value="hi">Hindi (hi)</option>
+          <option value="gu">Gujarati (gu)</option>
+        </select>
+      </label>
+      <label class="check-inline"><input type="checkbox" name="consent" value="1" required><span>Worker agreed to receive shift plans on WhatsApp</span></label>
+      <button class="primary">Add worker</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

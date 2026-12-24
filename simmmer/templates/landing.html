@@ -10,8 +10,9 @@
 <body class="landing">
 <header class="nav">
   <a class="brand" href="/" aria-label="Simmmer">{{ symbol() }}</a>
-  <nav><a href="#how">How it works</a><a href="#places">Who it’s for</a><a href="#get">What you get</a><a href="https://simmmer-site.vercel.app/">3D tour</a></nav>
-  {% if login %}<a class="btn light" href="/admin/login">Team login</a>{% endif %}
+  <nav><a href="#how">How it works</a><a href="#places">Who it’s for</a><a href="#whatsapp">WhatsApp alerts</a><a href="#get">What you get</a><a href="https://simmmer-site.vercel.app/">3D tour</a></nav>
+  <a class="btn light" href="/portal/login">Supervisor portal</a>
+  {% if login %}<a class="btn clear" href="/admin/login">Team login</a>{% endif %}
 </header>
 <main>
 <div class="flight">
@@ -45,6 +46,26 @@
   </div>
 </section>
 
+<section class="wa-showcase" id="whatsapp">
+  <div class="wa-copy">
+    <p class="wa-kicker">WhatsApp Messaging Pilot</p>
+    <h2>Tomorrow’s shift plan, straight to every worker’s WhatsApp</h2>
+    <p>Supervisors review the heat prediction <strong>24 hours before the shift</strong>. One tap accepts the plan — or suggests a new one — and every worker receives their own shift-wise message on WhatsApp with break slots and safety precautions.</p>
+    <dl class="wa-points">
+      <div><dt>Shift-wise &amp; personal</dt><dd>Each worker gets advice matched to their exact regular shift hours (morning, afternoon, or full day) and station role.</dd></div>
+      <div><dt>Accept, deny &amp; re-plan</dt><dd>If a deadline or rush order blocks a move, Simmmer suggests rotating crews and active cooling instead of cutting hours.</dd></div>
+      <div><dt>Works on any phone</dt><dd>No app install needed. Plain WhatsApp text, optional voice note, and English, Hindi, and Gujarati support.</dd></div>
+    </dl>
+    <div class="acts">
+      <a class="btn hot" href="/portal/signup">Try supervisor portal</a>
+      <a class="btn" href="/portal/login">Sign in</a>
+    </div>
+  </div>
+  <div class="wa-media">
+    {{ photo("whatsapp", "A kitchen supervisor holding a smartphone showing tomorrow’s heat-safe shift plan on WhatsApp") }}
+  </div>
+</section>
+
 <section class="get" id="get">
   <div class="shot">{{ photo("board", "A heat board on a kitchen wall. It shows normal, caution and high heat, and the marker is set to caution.") }}</div>
   <div class="words">
@@ -63,7 +84,7 @@
   <div>
     <h2>See a workplace from the inside</h2>
     <p>Walk around a kitchen, a bakery, a laundry and a workshop in 3D. Our first pilot is planned for this winter.</p>
-    <div class="acts"><a class="btn hot" href="https://simmmer-site.vercel.app">Open the 3D tour</a>{% if login %}<a class="btn clear" href="/admin/login">Team login</a>{% endif %}</div>
+    <div class="acts"><a class="btn hot" href="/portal/login">Open supervisor portal</a><a class="btn clear" href="https://simmmer-site.vercel.app">Open the 3D tour</a>{% if login %}<a class="btn clear" href="/admin/login">Team login</a>{% endif %}</div>
   </div>
 </section>
 </main>

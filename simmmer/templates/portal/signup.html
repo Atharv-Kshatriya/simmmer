@@ -1,0 +1,64 @@
+{% from "logo.html" import logo -%}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>Create Supervisor Account — Simmmer</title>
+<meta name="robots" content="noindex">
+{% include "head.html" %}
+</head>
+<body>
+<div class="gate">
+  <div class="view"><img src="{{ static }}/photo/kitchen.webp?v={{ v }}" alt="Commercial kitchen workplace"></div>
+  <div class="in">
+    <a class="brand" href="/" aria-label="Simmmer home">{{ logo() }}</a>
+    <div>
+      <h1>Create account</h1>
+      <p>Tell us about your workplace. For demo testing, your dashboard loads with shared simulated logger data and 5-day predictions.</p>
+      {% if error %}<div class="err" role="alert">{{ error }}</div>{% endif %}
+
+      <form method="post" action="/portal/signup">
+        <label for="sname">Supervisor name</label>
+        <div class="field"><input id="sname" name="supervisor_name" type="text" required value="{{ form.get('supervisor_name', '') }}" placeholder="e.g. Rajesh Patel"></div>
+
+        <label for="email">Workplace email</label>
+        <div class="field"><input id="email" name="email" type="email" required value="{{ form.get('email', '') }}" placeholder="rajesh@sunrisekitchen.in" autocomplete="email"></div>
+
+        <label for="stype">Type of site</label>
+        <div class="field">
+          <select id="stype" name="site_type" required>
+            {% for key, label in site_types.items() %}
+            <option value="{{ key }}" {% if form.get('site_type', 'kitchen') == key %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <label for="wname">Workplace name</label>
+        <div class="field"><input id="wname" name="workplace_name" type="text" required value="{{ form.get('workplace_name', '') }}" placeholder="e.g. Sunrise Kitchen"></div>
+
+        <div class="two-fields">
+          <div>
+            <label for="city">City</label>
+            <div class="field"><input id="city" name="city" type="text" value="{{ form.get('city', 'Ahmedabad') }}"></div>
+          </div>
+          <div>
+            <label for="sstart">Default shift start</label>
+            <div class="field"><input id="sstart" name="shift_start" type="time" value="{{ form.get('shift_start', '09:00') }}"></div>
+          </div>
+          <div>
+            <label for="send">Default shift end</label>
+            <div class="field"><input id="send" name="shift_end" type="time" value="{{ form.get('shift_end', '18:00') }}"></div>
+          </div>
+        </div>
+
+        <label for="pw">Create password</label>
+        <div class="field"><input id="pw" name="password" type="password" required minlength="6" placeholder="At least 6 characters" autocomplete="new-password"><button type="button" data-show="pw" aria-pressed="false">Show</button></div>
+
+        <button class="primary">Create account &amp; open dashboard</button>
+      </form>
+
+      <p class="hint">Already have an account? <a href="/portal/login"><strong>Sign in</strong></a> or <a href="/portal/google">Continue with Google</a>.</p>
+    </div>
+  </div>
+</div>
+</body>
+</html>

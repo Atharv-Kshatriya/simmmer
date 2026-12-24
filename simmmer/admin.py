@@ -22,12 +22,12 @@ import sqlalchemy as sa
 from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 
-from . import accounts, db, health, messaging, web
+from . import accounts, db, health, messaging, plan as plan_mod, relief, web, worker_pilot
 from .accounts import AccountError, Member
 from .alerts import acknowledge, open_alerts
 from .config import Settings
 from .jobs import active_sites, ensure_media, is_working_day
-from .plan import language_reviewed
+from .plan import language_reviewed, load_thresholds
 from .voice import is_placeholder_set
 
 COOKIE = "simmmer_admin"
@@ -325,15 +325,35 @@ def make_router(engine, settings: Settings, clock) -> APIRouter:
 
     # --------------------------------------------------------------- plan
     def _plan(conn, plan_id):
-        p = conn.execute(sa.select(db.plan, db.site.c.alias, db.site.c.site_type, db.site.c.shift_start, db.site.c.shift_end)
+        p = conn.execute(sa.select(db.plan, db.site.c.alias, db.site.c.site_type, db.site.c.shift_start,
+                                   db.site.c.shift_end, db.site.c.threshold_profile)
                          .join(db.site, db.site.c.site_id == db.plan.c.site_id)
                          .where(db.plan.c.id == plan_id)).mappings().first()
         if p is None:
             raise HTTPException(404)
         return dict(p)
 
+    def _plan_fc_day(conn, p: dict) -> pd.DataFrame | None:
+        if not p.get("issued_ts"):
+            return None
+        day0 = pd.Timestamp(p["for_date"]).tz_localize(settings.tz)
+        rows = conn.execute(
+            sa.select(db.site_forecast.c.valid_ts, db.site_forecast.c.wbgt_p50, db.site_forecast.c.wbgt_p80)
+            .where(db.site_forecast.c.site_id == p["site_id"])
+            .where(db.site_forecast.c.issued_ts == p["issued_ts"])
+            .where(db.site_forecast.c.valid_ts >= db.to_utc_naive(day0))
+            .where(db.site_forecast.c.valid_ts < db.to_utc_naive(day0 + pd.Timedelta(days=1)))
+            .order_by(db.site_forecast.c.valid_ts)
+        ).all()
+        if not rows:
+            return None
+        df = pd.DataFrame(rows, columns=["valid_ts", "wbgt_p50", "wbgt_p80"])
+        df.index = db.utc_index(df.pop("valid_ts")).tz_convert(settings.tz)
+        return df
+
     @r.get("/plans/{plan_id}", response_class=HTMLResponse)
-    def plan_page(request: Request, plan_id: int, msg: str | None = None):
+    def plan_page(request: Request, plan_id: int, msg: str | None = None, suggest: str | None = None,
+                  reason: str | None = None):
         require(request)
         with engine.connect() as conn:
             p = _plan(conn, plan_id)
@@ -342,14 +362,39 @@ def make_router(engine, settings: Settings, clock) -> APIRouter:
             reps = conn.execute(sa.select(db.reply).where(db.reply.c.plan_id == plan_id)
                                 .order_by(db.reply.c.phase)).mappings().all()
             log = accounts.history(conn, p)
+            workers = worker_pilot.list_workers(conn, site_id=p["site_id"], active_only=True)
+            dispatches = worker_pilot.list_dispatches(conn, settings, plan_id)
+            fc_day = _plan_fc_day(conn, p)
         lang = p["language"] or "en"
-        hourly = [(pd.Timestamp(ts), lvl, v) for ts, lvl, v in (p["detail"] or {}).get("hourly", [])]
+        detail = p["detail"] or {}
+        hourly = [(pd.Timestamp(ts), lvl, v) for ts, lvl, v in detail.get("hourly", [])]
+        th = load_thresholds(p.get("threshold_profile") or "screening_v0")
+        last_pre_no = any(rp["phase"] == "pre" and rp["value"] == "not_possible" for rp in reps)
+        deny_reason = reason or ("deadline" if last_pre_no else "")
+        show_suggestions = bool(suggest) or last_pre_no
+        alternatives = plan_mod.suggest_alternatives(
+            hourly, p["shift_start"], p["shift_end"], th, p["site_type"],
+            deny_reason=deny_reason or None, alias=p["alias"],
+            for_date=pd.Timestamp(p["for_date"]), lang=lang, fc_day=fc_day,
+        )
+        sup_choice = detail.get("supervisor_choice") or {}
+        relief_guide = relief.get_relief_guide(
+            p["site_type"], p["level_max"] or "normal",
+            deadline_locked=(sup_choice.get("mode") == "deadline_locked"),
+        )
         return page("plan.html", request, p=p, outbound=out, replies=reps, hourly=hourly, msg=msg, log=log,
                     draft=not language_reviewed(lang),
-                    placeholder_voice=bool(p["voice_path"]) and is_placeholder_set(lang, settings.voice_dir))
+                    placeholder_voice=bool(p["voice_path"]) and is_placeholder_set(lang, settings.voice_dir),
+                    workers=workers, dispatches=dispatches, alternatives=alternatives,
+                    show_suggestions=show_suggestions, deny_reason=deny_reason,
+                    deny_reasons=plan_mod.DENY_REASONS, modes=plan_mod.SUPERVISOR_MODES,
+                    break_styles=plan_mod.BREAK_STYLES, heavy_prefs=plan_mod.HEAVY_PREFS,
+                    shift_offsets=plan_mod.SHIFT_OFFSETS, sup_choice=sup_choice,
+                    relief_guide=relief_guide, station_roles=relief.STATION_ROLES,
+                    schedule_slots=detail.get("schedule_slots") or [])
 
-    def _back(plan_id, msg):
-        return _to(f"/admin/plans/{plan_id}?msg={quote(str(msg))}")
+    def _back(plan_id, msg, extra: str = ""):
+        return _to(f"/admin/plans/{plan_id}?msg={quote(str(msg))}{extra}")
 
     @r.post("/plans/{plan_id}/text")
     def save_text(request: Request, plan_id: int, csrf: str = Form(...), message_text: str = Form(...)):
@@ -376,6 +421,131 @@ def make_router(engine, settings: Settings, clock) -> APIRouter:
             if res.rowcount:
                 accounts.record(conn, me, "Approved", now(), plan=p)
         return _back(plan_id, "Approved." if res.rowcount else "Not waiting for review.")
+
+    @r.post("/plans/{plan_id}/supervisor-accept")
+    def supervisor_accept(request: Request, plan_id: int, csrf: str = Form(...)):
+        me = require(request, csrf)
+        with engine.begin() as conn:
+            p = _plan(conn, plan_id)
+            if p["status"] == "rejected":
+                return _back(plan_id, "This plan was rejected. Apply a suggested alternative first.")
+            t = now()
+            if p["status"] == "pending_review":
+                conn.execute(sa.update(db.plan).where(db.plan.c.id == plan_id)
+                             .values(status="approved", approved_by=me.name, approved_ts=t))
+            messaging.record_reply(conn, plan_id, "pre", "ok", t,
+                                   reason="Accepted by supervisor", source="supervisor")
+            accounts.record(conn, me, "Supervisor accepted the shift plan", t, plan=p)
+            dispatch = worker_pilot.dispatch_plan_to_workers(conn, settings, plan_id, t)
+        if dispatch.get("no_workers"):
+            return _back(plan_id, "Shift plan accepted. Add pilot workers in Workers to share detailed plans on WhatsApp.")
+        if dispatch.get("sent"):
+            return _back(plan_id, f"Shift plan accepted & sent on WhatsApp to {dispatch['sent']} worker(s).")
+        return _back(plan_id, f"Shift plan accepted! {dispatch.get('ready', 0)} personalized worker plan(s) are ready to send on WhatsApp below.")
+
+    @r.post("/plans/{plan_id}/supervisor-deny")
+    def supervisor_deny(request: Request, plan_id: int, csrf: str = Form(...),
+                        deny_reason: str = Form("deadline"), note: str = Form("")):
+        me = require(request, csrf)
+        reason_key = deny_reason if deny_reason in plan_mod.DENY_REASONS else "other"
+        reason_label = plan_mod.DENY_REASONS[reason_key]
+        full_reason = f"{reason_label}: {note.strip()}" if note.strip() else reason_label
+        with engine.begin() as conn:
+            p = _plan(conn, plan_id)
+            t = now()
+            # Keep plan editable so supervisor can pick a suggested alternative right away.
+            if p["status"] == "rejected":
+                conn.execute(sa.update(db.plan).where(db.plan.c.id == plan_id).values(status="pending_review"))
+            conn.execute(sa.update(db.plan).where(db.plan.c.id == plan_id)
+                         .values(review_note=full_reason[:500]))
+            messaging.record_reply(conn, plan_id, "pre", "not_possible", t,
+                                   reason=full_reason, source="supervisor")
+            accounts.record(conn, me, "Supervisor denied plan and asked for alternatives", t,
+                            plan=p, note=full_reason)
+        return _back(plan_id, "Plan denied — we prepared 3 alternative shift plans below tailored to your reason.",
+                     extra=f"&suggest=1&reason={quote(reason_key)}#alternatives")
+
+    @r.post("/plans/{plan_id}/apply-choice")
+    def apply_choice(request: Request, plan_id: int, csrf: str = Form(...),
+                     mode: str = Form("balanced"), shift_offset_h: int = Form(0),
+                     heavy_pref: str = Form("before_peak"), break_style: str = Form("hourly_10"),
+                     rotation_groups: int = Form(2), accept_now: str = Form("")):
+        me = require(request, csrf)
+        with engine.begin() as conn:
+            p = _plan(conn, plan_id)
+            if p["status"] == "sent":
+                return _back(plan_id, "This plan has already been sent.")
+            detail = p["detail"] or {}
+            hourly = [(pd.Timestamp(ts), lvl, v) for ts, lvl, v in detail.get("hourly", [])]
+            th = load_thresholds(p.get("threshold_profile") or "screening_v0")
+            fc_day = _plan_fc_day(conn, p)
+            prefs = {
+                "mode": mode,
+                "shift_offset_h": shift_offset_h,
+                "heavy_pref": heavy_pref,
+                "break_style": break_style,
+                "rotation_groups": rotation_groups,
+            }
+            custom = plan_mod.build_custom_plan(
+                hourly, p["shift_start"], p["shift_end"], th, p["site_type"], prefs,
+                alias=p["alias"], for_date=pd.Timestamp(p["for_date"]),
+                lang=p["language"] or "en", fc_day=fc_day,
+            )
+            t = now()
+            new_status = "approved" if accept_now == "1" else "pending_review"
+            conn.execute(sa.update(db.plan).where(db.plan.c.id == plan_id).values(
+                level_max=custom["level_max"],
+                hot_window=custom["hot_window"],
+                lines=custom["lines"],
+                detail=custom["detail"],
+                message_text=custom["message_text"],
+                edited=True,
+                status=new_status,
+                approved_by=me.name if accept_now == "1" else p["approved_by"],
+                approved_ts=t if accept_now == "1" else p["approved_ts"],
+            ))
+            note = f"{custom['title']} ({custom['shift_start']}–{custom['shift_end']}, {break_style})"
+            accounts.record(conn, me, "Applied supervisor choice plan", t, plan=p, note=note)
+            if accept_now == "1":
+                messaging.record_reply(conn, plan_id, "pre", "ok", t,
+                                       reason=f"Accepted custom plan: {custom['title']}", source="supervisor")
+                dispatch = worker_pilot.dispatch_plan_to_workers(conn, settings, plan_id, t, force=True)
+                if dispatch.get("no_workers"):
+                    return _back(plan_id, f"Applied & accepted '{custom['title']}'. Add pilot workers to send on WhatsApp.")
+                return _back(plan_id, f"Applied & accepted '{custom['title']}'! {dispatch.get('count', 0)} worker plan(s) prepared.")
+        return _back(plan_id, f"Updated with '{custom['title']}' ({custom['shift_start']}–{custom['shift_end']}). Review and accept to send to workers.")
+
+    @r.post("/plans/{plan_id}/dispatch-workers")
+    def dispatch_workers(request: Request, plan_id: int, csrf: str = Form(...), force: str = Form("")):
+        me = require(request, csrf)
+        with engine.begin() as conn:
+            p = _plan(conn, plan_id)
+            if p["status"] not in ("approved", "sent"):
+                return _back(plan_id, "Accept the shift plan before sending to workers.")
+            dispatch = worker_pilot.dispatch_plan_to_workers(conn, settings, plan_id, now(), force=(force == "1"))
+            accounts.record(conn, me, "Prepared worker WhatsApp pilot messages", now(), plan=p,
+                            note=f"{dispatch.get('count', 0)} workers")
+        if dispatch.get("no_workers"):
+            return _back(plan_id, "No active pilot workers enrolled for this site yet.")
+        return _back(plan_id, f"Worker pilot ready: {dispatch.get('ready', 0)} ready, {dispatch.get('sent', 0)} sent, {dispatch.get('failed', 0)} failed.")
+
+    @r.post("/plans/{plan_id}/dispatches/{dispatch_id}/sent")
+    def dispatch_sent(request: Request, plan_id: int, dispatch_id: int, csrf: str = Form(...)):
+        me = require(request, csrf)
+        with engine.begin() as conn:
+            p = _plan(conn, plan_id)
+            worker_pilot.mark_dispatch_sent(conn, dispatch_id, now())
+            accounts.record(conn, me, "Marked worker WhatsApp message as sent", now(), plan=p)
+        return _back(plan_id, "Worker message marked as sent.")
+
+    @r.post("/plans/{plan_id}/dispatches/mark-all-sent")
+    def dispatch_all_sent(request: Request, plan_id: int, csrf: str = Form(...)):
+        me = require(request, csrf)
+        with engine.begin() as conn:
+            p = _plan(conn, plan_id)
+            n = worker_pilot.mark_all_dispatches_sent(conn, plan_id, now())
+            accounts.record(conn, me, "Marked all worker WhatsApp messages as sent", now(), plan=p, note=f"{n} sent")
+        return _back(plan_id, f"Marked {n} worker message(s) as sent.")
 
     @r.post("/plans/{plan_id}/reject")
     def reject(request: Request, plan_id: int, csrf: str = Form(...), note: str = Form("")):
@@ -425,6 +595,95 @@ def make_router(engine, settings: Settings, clock) -> APIRouter:
             when, answer = "evening before" if phase == "pre" else "after the shift", "yes" if value == "ok" else "no"
             accounts.record(conn, me, "Saved the site’s reply", now(), plan=p, note=f"{when}: {answer}")
         return _back(plan_id, "Reply logged.")
+
+    # --------------------------------------------------------------- heat relief suggestions
+    @r.get("/relief", response_class=HTMLResponse)
+    def relief_page(request: Request, site: str | None = None, site_type: str | None = None,
+                    level: str = "high", deadline: str = "1"):
+        require(request)
+        with engine.connect() as conn:
+            sites = [dict(s) for s in conn.execute(sa.select(db.site).order_by(db.site.c.alias)).mappings().all()]
+            selected_site = None
+            if site:
+                selected_site = next((s for s in sites if s["site_id"] == site), None)
+            elif not site_type and sites:
+                selected_site = sites[0]
+            latest_plan = None
+            if selected_site:
+                latest_plan = conn.execute(
+                    sa.select(db.plan.c.id, db.plan.c.for_date, db.plan.c.level_max, db.plan.c.detail)
+                    .where(db.plan.c.site_id == selected_site["site_id"])
+                    .order_by(db.plan.c.for_date.desc()).limit(1)
+                ).mappings().first()
+                if not site_type:
+                    site_type = selected_site["site_type"]
+                if level == "high" and latest_plan and latest_plan["level_max"] and "level" not in request.query_params:
+                    level = latest_plan["level_max"]
+        chosen_type = site_type if site_type in relief.SITE_TYPES else "kitchen"
+        deadline_locked = deadline in ("1", "true", "yes", "on")
+        guide = relief.get_relief_guide(chosen_type, level, deadline_locked=deadline_locked)
+        return page("relief.html", request, sites=sites, selected_site=selected_site,
+                    latest_plan=dict(latest_plan) if latest_plan else None,
+                    site_types=relief.SITE_TYPES, level_labels=relief.LEVEL_LABELS,
+                    station_roles=relief.STATION_ROLES, guide=guide,
+                    chosen_type=chosen_type, chosen_level=guide["level"],
+                    deadline_locked=deadline_locked)
+
+    # --------------------------------------------------------------- WhatsApp pilot workers
+    @r.get("/workers", response_class=HTMLResponse)
+    def workers_page(request: Request, msg: str | None = None, error: str | None = None):
+        require(request)
+        with engine.connect() as conn:
+            sites = [dict(s) for s in conn.execute(sa.select(db.site).order_by(db.site.c.alias)).mappings().all()]
+            workers = worker_pilot.list_workers(conn, active_only=True)
+            recent = conn.execute(
+                sa.select(
+                    db.worker_dispatch.c.id, db.worker_dispatch.c.plan_id, db.worker_dispatch.c.status,
+                    db.worker_dispatch.c.channel, db.worker_dispatch.c.created_ts,
+                    db.pilot_worker.c.worker_code, db.site.c.alias, db.plan.c.for_date,
+                )
+                .join(db.pilot_worker, db.pilot_worker.c.id == db.worker_dispatch.c.worker_id)
+                .join(db.plan, db.plan.c.id == db.worker_dispatch.c.plan_id)
+                .join(db.site, db.site.c.site_id == db.plan.c.site_id)
+                .order_by(db.worker_dispatch.c.id.desc()).limit(25)
+            ).mappings().all()
+        return page("workers.html", request, sites=sites, workers=workers, recent=[dict(x) for x in recent],
+                    station_roles=relief.STATION_ROLES, has_key=bool(settings.contact_key),
+                    msg=msg, error=error)
+
+    @r.post("/workers")
+    def add_pilot_worker(request: Request, csrf: str = Form(...), site_id: str = Form(...),
+                         worker_code: str = Form(...), display_name: str = Form(""),
+                         phone: str = Form(...), station_role: str = Form("general"),
+                         rotation_group: str = Form("A"), language: str = Form("en"),
+                         consent: str = Form("")):
+        me = require(request, csrf)
+        if consent != "1":
+            return _to("/admin/workers?error=" + quote("Confirm worker consent before enrolling in the WhatsApp pilot."))
+        try:
+            with engine.begin() as conn:
+                if not conn.execute(sa.select(db.site.c.site_id).where(db.site.c.site_id == site_id)).first():
+                    raise ValueError("Selected site does not exist.")
+                worker_pilot.add_worker(
+                    conn, settings, site_id, worker_code, phone, now(),
+                    display_name=display_name, station_role=station_role,
+                    rotation_group=rotation_group, language=language,
+                )
+                accounts.record(conn, me, "Enrolled a pilot worker for WhatsApp updates", now(), note=f"{site_id} / {worker_code}")
+        except ValueError as e:
+            return _to("/admin/workers?error=" + quote(str(e)))
+        return _to("/admin/workers?msg=" + quote(f"Worker {worker_code} enrolled. They will receive detailed shift plans when a supervisor accepts a shift."))
+
+    @r.post("/workers/{worker_id}/remove")
+    def remove_pilot_worker(request: Request, worker_id: int, csrf: str = Form(...)):
+        me = require(request, csrf)
+        with engine.begin() as conn:
+            w = conn.execute(sa.select(db.pilot_worker.c.worker_code).where(db.pilot_worker.c.id == worker_id)).scalar()
+            if w is None:
+                raise HTTPException(404)
+            worker_pilot.deactivate_worker(conn, worker_id)
+            accounts.record(conn, me, "Removed pilot worker & wiped number", now(), note=w)
+        return _to("/admin/workers?msg=" + quote(f"Worker {w} removed and phone number wiped."))
 
     @r.get("/media/{plan_id}/{kind}")
     def media(request: Request, plan_id: int, kind: str):

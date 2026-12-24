@@ -22,7 +22,7 @@
   <div class="top">
     <a class="brand" href="/admin/" aria-label="Simmmer, all plans">{{ logo() }}</a>
     <span class="sp"></span>
-    {% if me %}<nav aria-label="Account">{% if me.owner %}<a href="/admin/team">Team</a>{% endif %}<a class="me" href="/admin/password" aria-label="{{ me.name }}, change your password">{{ me.name }}</a></nav>{% endif %}
+    {% if me %}<nav aria-label="Account"><a href="/admin/relief">Heat relief</a><a href="/admin/workers">Workers</a>{% if me.owner %}<a href="/admin/team">Team</a>{% endif %}<a class="me" href="/admin/password" aria-label="{{ me.name }}, change your password">{{ me.name }}</a></nav>{% endif %}
     {% if csrf %}<form method="post" action="/admin/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Log out</button></form>{% endif %}
   </div>
   {% block sill %}{% endblock %}

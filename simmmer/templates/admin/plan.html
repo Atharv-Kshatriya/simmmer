@@ -41,35 +41,64 @@
 
   <section class="a-do">
     {% if p.status == "pending_review" %}
-    <h2>Send it?</h2>
+    <h2>Supervisor decision</h2>
     <div class="panel lead">
-      <ul class="check"><li>Do the hot hours make sense for this site?</li><li>Is the wording right?</li>{% if p.voice_path %}<li>Does the voice note play?</li>{% endif %}</ul>
-      <form class="ask" method="post" action="/admin/plans/{{ p.id }}/approve">
+      <ul class="check"><li>Do the hot hours make sense for this site?</li><li>Are heavy tasks placed outside peak heat (or covered by rotation)?</li>{% if p.voice_path %}<li>Does the voice note play?</li>{% endif %}</ul>
+      <form class="ask" method="post" action="/admin/plans/{{ p.id }}/supervisor-accept">
         <input type="hidden" name="csrf" value="{{ csrf }}">
-        <button class="primary">Approve as {{ me.name }}</button>
+        <button class="primary">Accept &amp; send to {{ workers|length }} worker{{ "" if workers|length == 1 else "s" }} on WhatsApp</button>
       </form>
-      <form class="ask" method="post" action="/admin/plans/{{ p.id }}/reject">
+      <form class="ask" method="post" action="/admin/plans/{{ p.id }}/supervisor-deny">
         <input type="hidden" name="csrf" value="{{ csrf }}">
-        <label>Reason to reject <input type="text" name="note" autocomplete="off"></label>
-        <button class="danger">Reject</button>
+        <label class="whole">Deny &amp; suggest a new plan — why doesn’t this fit?
+          <select name="deny_reason">
+            {% for key, label in deny_reasons.items() %}
+            <option value="{{ key }}" {% if deny_reason == key %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>Extra note (optional) <input type="text" name="note" autocomplete="off" placeholder="e.g. lunch rush 12–3"></label>
+        <button class="danger">Deny &amp; suggest new plan</button>
       </form>
+      <details class="sub-actions">
+        <summary>Team review-only actions</summary>
+        <form class="ask" method="post" action="/admin/plans/{{ p.id }}/approve">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button>Approve as {{ me.name }}</button>
+        </form>
+        <form class="ask" method="post" action="/admin/plans/{{ p.id }}/reject">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <label>Reason to reject <input type="text" name="note" autocomplete="off"></label>
+          <button class="danger">Reject</button>
+        </form>
+      </details>
     </div>
     {% elif p.status == "approved" %}
-    <h2>{{ "Forward it" if channel == "assisted" else "Ready to send" }}</h2>
+    <h2>{{ "Accepted — ready on WhatsApp" if channel == "assisted" else "Ready to send" }}</h2>
     <div class="panel lead">
-      <p>Approved by <strong>{{ p.approved_by }}</strong>. {% if channel == "assisted" %}Forward the text{{ ", chart" if p.chart_path }}{{ " and voice note" if p.voice_path }} on WhatsApp, then mark it here.{% else %}It goes out at 18:00, or you can send it now.{% endif %}</p>
+      <p>Approved by <strong>{{ p.approved_by }}</strong>. {% if channel == "assisted" %}Share the plan on WhatsApp using the pilot panel below, then mark it sent.{% else %}It goes out at 18:00, or you can send it now.{% endif %}</p>
+      <form class="ask" method="post" action="/admin/plans/{{ p.id }}/supervisor-accept">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="primary">Prepare / send to all workers ({{ workers|length }})</button>
+      </form>
       {% if channel == "assisted" %}
       <form class="ask" method="post" action="/admin/plans/{{ p.id }}/forwarded">
         <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="kind" value="plan">
-        <button class="primary">I forwarded it</button>
+        <button>I forwarded it</button>
       </form>
       {% else %}
-      <form class="ask" method="post" action="/admin/plans/{{ p.id }}/send"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="primary">Send now</button></form>
+      <form class="ask" method="post" action="/admin/plans/{{ p.id }}/send"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Send shift-setter template now</button></form>
       {% endif %}
-      <form class="ask" method="post" action="/admin/plans/{{ p.id }}/reject">
+      <form class="ask" method="post" action="/admin/plans/{{ p.id }}/supervisor-deny">
         <input type="hidden" name="csrf" value="{{ csrf }}">
-        <label>Reason to withdraw <input type="text" name="note" autocomplete="off"></label>
-        <button class="danger">Withdraw</button>
+        <label>Need a different schedule?
+          <select name="deny_reason">
+            {% for key, label in deny_reasons.items() %}
+            <option value="{{ key }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <button class="danger">Deny &amp; re-plan</button>
       </form>
     </div>
     {% elif p.status == "sent" %}
@@ -85,7 +114,14 @@
     </div>
     {% else %}
     <h2>Not sent</h2>
-    <div class="panel lead"><p>This plan was rejected{% if p.approved_by %} by <strong>{{ p.approved_by }}</strong>{% endif %}, so nobody received it.</p></div>
+    <div class="panel lead">
+      <p>This plan was rejected{% if p.approved_by %} by <strong>{{ p.approved_by }}</strong>{% endif %}, so nobody received it.</p>
+      <form class="ask" method="post" action="/admin/plans/{{ p.id }}/supervisor-deny">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="deny_reason" value="deadline">
+        <button class="primary">Suggest a new plan</button>
+      </form>
+    </div>
     {% endif %}
   </section>
 
@@ -132,4 +168,177 @@
     {{ history(log) }}
   </section>
 </div>
+
+<section class="pilot-band" id="worker-pilot">
+  <div class="band-head">
+    <div>
+      <h2>WhatsApp pilot — individual worker shift plans</h2>
+      <p class="muted">When the supervisor accepts the shift, every active worker at {{ p.alias }} receives a detailed, personalized plan with their shift hours, staggered break slot, and station heat-relief tip.</p>
+    </div>
+    <div class="row">
+      <a class="btn" href="/admin/workers">Manage workers ({{ workers|length }})</a>
+      {% if p.status in ("approved", "sent") and workers %}
+      <form method="post" action="/admin/plans/{{ p.id }}/dispatch-workers">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="force" value="1">
+        <button>Regenerate all</button>
+      </form>
+      {% endif %}
+      {% if dispatches|selectattr("status", "equalto", "ready")|list %}
+      <form method="post" action="/admin/plans/{{ p.id }}/dispatches/mark-all-sent">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="primary">Mark all sent</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+  {% if dispatches %}
+  <div class="worker-cards">
+    {% for d in dispatches %}
+    <article class="panel worker-card">
+      <div class="worker-top">
+        <div>
+          <strong>{{ d.worker_code }}{% if d.display_name %} · {{ d.display_name }}{% endif %}</strong>
+          <div class="muted">{{ d.role_label }} · Group {{ d.rotation_group }} · ••••{{ d.phone_last4 or "—" }}</div>
+        </div>
+        <span class="st st-{{ 'sent' if d.status == 'sent' else ('rejected' if d.status == 'failed' else 'pending_review') }}">{{ d.status }}</span>
+      </div>
+      {% if d.error %}<p class="bad">{{ d.error }}</p>{% endif %}
+      <details>
+        <summary>Preview detailed shift message</summary>
+        <pre class="bubble compact" id="wmsg-{{ d.id }}">{{ d.message_text }}</pre>
+      </details>
+      <div class="row">
+        {% if d.wa_url %}<a class="btn primary" href="{{ d.wa_url }}" target="_blank" rel="noopener noreferrer">Open in WhatsApp</a>{% endif %}
+        <button type="button" data-copy="wmsg-{{ d.id }}">Copy</button>
+        {% if d.status == "ready" %}
+        <form method="post" action="/admin/plans/{{ p.id }}/dispatches/{{ d.id }}/sent">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button>Mark sent</button>
+        </form>
+        {% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% elif workers %}
+  <div class="panel"><p><strong>{{ workers|length }} worker{{ "" if workers|length == 1 else "s" }}</strong> enrolled for {{ p.alias }}. Click <strong>Accept &amp; send</strong> above to generate and share each worker’s detailed shift plan on WhatsApp.</p></div>
+  {% else %}
+  <div class="panel"><p>No workers enrolled for {{ p.alias }} yet. <a href="/admin/workers">Enroll pilot workers →</a> so each person gets their own detailed shift plan as soon as you accept.</p></div>
+  {% endif %}
+</section>
+
+<section class="pilot-band" id="alternatives">
+  <div class="band-head">
+    <div>
+      <h2>{% if show_suggestions %}Suggested new plans &amp; supervisor choices{% else %}Manage shift per supervisor wishes (model-organized){% endif %}</h2>
+      <p class="muted">Every option keeps the full shift length (no hours cut) while organizing work away from the hottest hours — or adding active cooling and rotation when work is fixed on a deadline.</p>
+    </div>
+    <a class="btn" href="/admin/relief?site={{ p.site_id }}&amp;level={{ p.level_max }}">Open full heat-relief guide →</a>
+  </div>
+
+  <div class="alt-grid">
+    {% for alt in alternatives %}
+    <article class="panel alt-card{% if show_suggestions and loop.first %} recommended{% endif %}">
+      <div class="alt-top">
+        <span class="st {% if show_suggestions and loop.first %}st-pending_review{% endif %}">{{ alt.tag }}</span>
+        {{ level(alt.level_max) }}
+      </div>
+      <h3>{{ alt.title }}</h3>
+      <p class="muted">{{ alt.why }}</p>
+      <dl class="alt-stats">
+        <div><dt>Shift hours</dt><dd>{{ alt.shift_start }}–{{ alt.shift_end }}</dd></div>
+        <div><dt>Peak WBGT</dt><dd>{{ "%.1f °C"|format(alt.peak_wbgt) }} {% if alt.peak_delta < 0 %}<small class="good">({{ "%+.1f"|format(alt.peak_delta) }})</small>{% endif %}</dd></div>
+        <div><dt>Rotation</dt><dd>{{ alt.rotation_groups }} crews</dd></div>
+      </dl>
+      <p class="fine"><strong>Relief focus:</strong> {{ alt.relief_highlight }}</p>
+      <form class="row" method="post" action="/admin/plans/{{ p.id }}/apply-choice">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="mode" value="{{ alt.mode }}">
+        <input type="hidden" name="shift_offset_h" value="{{ alt.offset_h }}">
+        <input type="hidden" name="heavy_pref" value="{{ alt.heavy_pref }}">
+        <input type="hidden" name="break_style" value="{{ alt.break_style }}">
+        <input type="hidden" name="rotation_groups" value="{{ alt.rotation_groups }}">
+        <button>Apply this plan</button>
+        <button class="primary" name="accept_now" value="1">Apply &amp; accept</button>
+      </form>
+    </article>
+    {% endfor %}
+  </div>
+
+  {% if p.status != "sent" %}
+  <details class="panel choice-builder" {% if show_suggestions %}open{% endif %}>
+    <summary>Customize shift with supervisor choices (auto-organized by Simmmer model)</summary>
+    <form class="ask choice-form" method="post" action="/admin/plans/{{ p.id }}/apply-choice">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label>Shift strategy
+        <select name="mode">
+          {% for key, info in modes.items() %}
+          <option value="{{ key }}" {% if sup_choice.get("mode") == key %}selected{% endif %}>{{ info.label }} — {{ info.desc }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Start/end timing (same shift length)
+        <select name="shift_offset_h">
+          {% for val, label in shift_offsets %}
+          <option value="{{ val }}" {% if sup_choice.get("shift_offset_h", 0) == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Heavy work placement
+        <select name="heavy_pref">
+          {% for key, label in heavy_prefs.items() %}
+          <option value="{{ key }}" {% if sup_choice.get("heavy_pref") == key %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Break &amp; rotation pattern
+        <select name="break_style">
+          {% for key, label in break_styles.items() %}
+          <option value="{{ key }}" {% if sup_choice.get("break_style") == key %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Rotating crews
+        <select name="rotation_groups">
+          {% for g in (2, 3, 4) %}
+          <option value="{{ g }}" {% if sup_choice.get("rotation_groups", 2) == g %}selected{% endif %}>{{ g }} crews (staggered)</option>
+          {% endfor %}
+        </select>
+      </label>
+      <div class="row whole">
+        <button class="primary">Build organized plan</button>
+        <button name="accept_now" value="1">Build, accept &amp; send to workers</button>
+      </div>
+    </form>
+  </details>
+  {% endif %}
+
+  {% if schedule_slots %}
+  <details class="panel" open>
+    <summary>Current organized hour-by-hour schedule</summary>
+    <div class="scroll"><table class="scores">
+      <thead><tr><th>Hour</th><th>WBGT</th><th>Level</th><th>Task plan</th><th>Break / cooling note</th></tr></thead>
+      <tbody>
+      {% for sl in schedule_slots %}
+        <tr>
+          <td>{{ sl.time }}</td>
+          <td>{{ "%.1f °C"|format(sl.wbgt) }}</td>
+          <td>{{ level(sl.level) }}</td>
+          <td style="text-align:left">{{ sl.task }}</td>
+          <td style="text-align:left" class="muted">{{ sl.break_note }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </details>
+  {% endif %}
+
+  <div class="panel relief-peek">
+    <div>
+      <strong>Site heat-relief focus for {{ relief_guide.site_label }}:</strong>
+      {% if relief_guide.fixed_deadline %}{{ relief_guide.fixed_deadline[0].title }} — {{ relief_guide.fixed_deadline[0].impact }}{% endif %}
+    </div>
+    <a class="btn" href="/admin/relief?site={{ p.site_id }}&amp;level={{ p.level_max }}">See all relief options →</a>
+  </div>
+</section>
 {% endblock %}

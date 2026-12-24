@@ -151,7 +151,7 @@ def create_app(engine: Engine | None = None,
             path = Path(settings.scoreboard_dir) / "index.html"
             if not path.is_file():              # nightly job writes it; a restart loses it
                 with engine.connect() as conn:
-                    path = scoreboard.render(conn, settings.scoreboard_dir)
+                    path = scoreboard.render(conn, settings.scoreboard_dir, tz=settings.tz)
             return HTMLResponse(path.read_text("utf-8"), headers={
                 **web.HEADERS, "Cache-Control": "public, max-age=300"})
 

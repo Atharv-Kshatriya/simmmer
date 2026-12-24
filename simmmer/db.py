@@ -254,6 +254,40 @@ score = sa.Table(
     sa.Column("logger_hidden", sa.Boolean),
 )
 
+pilot_worker = sa.Table(
+    # Workers enrolled in the WhatsApp shift-plan pilot for a site.
+    # Kept separate from `contact` so existing databases upgrade cleanly via init_db().
+    "pilot_worker", metadata,
+    sa.Column("id", sa.Integer, primary_key=True, autoincrement=True),
+    sa.Column("site_id", sa.String, sa.ForeignKey("site.site_id"), nullable=False, index=True),
+    sa.Column("worker_code", sa.String, nullable=False),
+    sa.Column("display_name", sa.String),
+    sa.Column("station_role", sa.String, nullable=False, default="general"),
+    sa.Column("rotation_group", sa.String, nullable=False, default="A"),
+    sa.Column("language", sa.String, nullable=False, default="en"),
+    sa.Column("phone_enc", sa.Text, nullable=False),
+    sa.Column("phone_hash", sa.String, nullable=False),
+    sa.Column("phone_last4", sa.String, nullable=False, default=""),
+    sa.Column("encrypted", sa.Boolean, nullable=False, default=True),
+    sa.Column("consent_ts", sa.DateTime, nullable=False),
+    sa.Column("active", sa.Boolean, nullable=False, default=True),
+)
+
+worker_dispatch = sa.Table(
+    # Per-worker personalized shift-plan deliveries triggered when a supervisor accepts a plan.
+    "worker_dispatch", metadata,
+    sa.Column("id", sa.Integer, primary_key=True, autoincrement=True),
+    sa.Column("plan_id", sa.Integer, sa.ForeignKey("plan.id"), nullable=False, index=True),
+    sa.Column("worker_id", sa.Integer, sa.ForeignKey("pilot_worker.id"), nullable=False, index=True),
+    sa.Column("channel", sa.String, nullable=False, default="pilot_whatsapp"),
+    sa.Column("status", sa.String, nullable=False, default="ready"),   # ready | sent | failed
+    sa.Column("message_text", sa.Text, nullable=False),
+    sa.Column("provider_id", sa.String),
+    sa.Column("error", sa.Text),
+    sa.Column("created_ts", sa.DateTime, nullable=False),
+    sa.Column("sent_ts", sa.DateTime),
+)
+
 
 # --------------------------------------------------------------------------- engine
 

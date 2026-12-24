@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}WhatsApp pilot workers, Simmmer{% endblock %}
+{% block sill %}
+  <div class="say">
+    <p><a href="/admin/">All plans</a></p>
+    <h1>WhatsApp pilot workers</h1>
+    <p>When a supervisor accepts a shift plan, each active worker below automatically gets a detailed, personalized shift plan.</p>
+  </div>
+{% endblock %}
+{% block body %}
+{% if msg %}<div class="msg" role="status">{{ msg }}</div>{% endif %}
+{% if error %}<div class="err" role="alert">{{ error }}</div>{% endif %}
+{% if not has_key %}
+<div class="warn"><strong>Pilot mode storage:</strong> <code>SIMMMER_CONTACT_KEY</code> is not set, so pilot numbers are stored obfuscated for local testing only. Set <code>SIMMMER_CONTACT_KEY</code> before enrolling real worker numbers.</div>
+{% endif %}
+
+<div class="crew">
+  <section>
+    <h2>Enrolled workers ({{ workers|length }})</h2>
+    {% if workers %}
+    <table class="stack">
+      <thead><tr><th>Worker</th><th>Site</th><th>Station</th><th>Group</th><th>WhatsApp</th><th>Lang</th><th></th></tr></thead>
+      <tbody>
+      {% for w in workers %}
+        <tr>
+          <td><strong>{{ w.worker_code }}</strong>{% if w.display_name %}<br><span class="muted">{{ w.display_name }}</span>{% endif %}</td>
+          <td data-l="Site">{{ w.alias }}</td>
+          <td data-l="Station">{{ station_roles.get(w.station_role, w.station_role) }}</td>
+          <td data-l="Group"><span class="st">Group {{ w.rotation_group }}</span></td>
+          <td data-l="WhatsApp">••••{{ w.phone_last4 or "—" }}</td>
+          <td data-l="Lang">{{ w.language|upper }}</td>
+          <td>
+            <form method="post" action="/admin/workers/{{ w.id }}/remove">
+              <input type="hidden" name="csrf" value="{{ csrf }}">
+              <button class="danger">Remove</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty"><h2>No pilot workers yet</h2><p>Add workers using the form on the right. As soon as a supervisor accepts a shift plan for their site, each worker gets their own detailed shift plan.</p></div>
+    {% endif %}
+
+    {% if recent %}
+    <h2>Recent worker dispatches</h2>
+    <table class="stack">
+      <thead><tr><th>Worker</th><th>Site</th><th>Plan date</th><th>Channel</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      {% for d in recent %}
+        <tr>
+          <td><strong>{{ d.worker_code }}</strong></td>
+          <td data-l="Site">{{ d.alias }}</td>
+          <td data-l="Plan date">{{ d.for_date }}</td>
+          <td data-l="Channel">{{ d.channel.replace("_", " ") }}</td>
+          <td data-l="Status"><span class="st st-{{ 'sent' if d.status == 'sent' else ('rejected' if d.status == 'failed' else 'pending_review') }}">{{ d.status }}</span></td>
+          <td><a class="btn" href="/admin/plans/{{ d.plan_id }}#worker-pilot">Open plan</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </section>
+
+  <section>
+    <h2>Add pilot worker</h2>
+    {% if sites %}
+    <form class="panel add" method="post" action="/admin/workers">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label>Working site
+        <select name="site_id" required>
+          {% for s in sites %}
+          <option value="{{ s.site_id }}">{{ s.alias }} ({{ s.site_type|capitalize }})</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Worker code <input type="text" name="worker_code" required placeholder="W-01" autocomplete="off"></label>
+      <label>Name or nickname (optional) <input type="text" name="display_name" placeholder="e.g. Raju" autocomplete="off"></label>
+      <label>WhatsApp number <input type="text" name="phone" required placeholder="+91 98123 45678" autocomplete="off"></label>
+      <label>Station / role
+        <select name="station_role">
+          {% for key, label in station_roles.items() %}
+          <option value="{{ key }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Rotation group (staggers breaks)
+        <select name="rotation_group">
+          <option value="A">Group A (break at :00)</option>
+          <option value="B">Group B (break at :15)</option>
+          <option value="C">Group C (break at :30)</option>
+          <option value="D">Group D (break at :45)</option>
+        </select>
+      </label>
+      <label>Language
+        <select name="language">
+          <option value="en">English</option>
+          <option value="hi">Hindi (hi)</option>
+          <option value="gu">Gujarati (gu)</option>
+        </select>
+      </label>
+      <label class="check-inline"><input type="checkbox" name="consent" value="1" required><span>Worker agreed to receive shift plans on WhatsApp for this pilot</span></label>
+      <button class="primary">Enroll worker</button>
+    </form>
+    {% else %}
+    <div class="panel"><p class="muted">Add a workplace site first with <code>simmmer add-site</code> before enrolling workers.</p></div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

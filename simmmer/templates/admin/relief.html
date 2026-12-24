@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Heat relief suggestions, Simmmer{% endblock %}
+{% block view %}<img class="roofs place" src="{{ photo(chosen_type) }}" alt="">{% endblock %}
+{% block sill %}
+  <div class="say">
+    <p><a href="/admin/">All plans</a></p>
+    <h1>Site heat-relief guide</h1>
+    <p>Practical cooling, rotation, and engineering steps — especially when deadlines mean work <strong>cannot</strong> be shifted out of hot hours.</p>
+  </div>
+{% endblock %}
+{% block body %}
+<form class="panel relief-filter" method="get" action="/admin/relief">
+  {% if sites %}
+  <label>Working site
+    <select name="site">
+      {% for s in sites %}
+      <option value="{{ s.site_id }}" {% if selected_site and selected_site.site_id == s.site_id %}selected{% endif %}>{{ s.alias }} ({{ s.site_type|capitalize }})</option>
+      {% endfor %}
+    </select>
+  </label>
+  {% endif %}
+  <label>Site type
+    <select name="site_type">
+      {% for key, label in site_types.items() %}
+      <option value="{{ key }}" {% if chosen_type == key %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Heat level
+    <select name="level">
+      {% for key, label in level_labels.items() %}
+      <option value="{{ key }}" {% if chosen_level == key %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="check-inline">
+    <input type="hidden" name="deadline" value="0">
+    <input type="checkbox" name="deadline" value="1" {% if deadline_locked %}checked{% endif %}>
+    <span>Work cannot be shifted (fixed deadline / rush order)</span>
+  </label>
+  <button class="primary">Update suggestions</button>
+</form>
+
+{% if selected_site and latest_plan %}
+<div class="msg">Showing guide for <strong>{{ selected_site.alias }}</strong>. Latest forecast ({{ latest_plan.for_date.strftime("%d %b") }}): {{ level(latest_plan.level_max) }} <a href="/admin/plans/{{ latest_plan.id }}">Open plan →</a></div>
+{% endif %}
+
+<section class="relief-hero">
+  <p class="chips">{{ level(guide.level) }} <span class="st">{{ guide.site_label }}</span> {% if deadline_locked %}<span class="st st-pending_review">Fixed-deadline mode</span>{% endif %}</p>
+  <h2>{{ guide.headline }}</h2>
+  <p class="muted">{{ guide.why_hot }}</p>
+</section>
+
+<h2>{% if deadline_locked %}When work CANNOT be shifted — act during hot hours{% else %}Active heat-relief tactics for this site{% endif %}</h2>
+<p class="muted">When a rush order, meal rush, concrete pour, or oven run locks the schedule into hot hours, shift <em>who</em> carries the heat and <em>how</em> heat leaves the body instead of losing output.</p>
+<div class="relief-grid">
+  {% for item in guide.fixed_deadline %}
+  <article class="panel relief-card">
+    <div class="relief-meta">
+      {{ level(item.when) }}
+      <span class="st">{{ item.cost }}</span>
+    </div>
+    <h3>{{ item.title }}</h3>
+    <p>{{ item.detail }}</p>
+    <p class="impact"><strong>Expected relief:</strong> {{ item.impact }}</p>
+  </article>
+  {% endfor %}
+</div>
+
+<div class="grid">
+  <section>
+    <h2>Low-cost site &amp; engineering upgrades</h2>
+    {% for eng in guide.engineering %}
+    <div class="panel">
+      <div class="relief-meta"><strong>{{ eng.title }}</strong> <span class="st">{{ eng.cost }}</span></div>
+      <p>{{ eng.detail }}</p>
+    </div>
+    {% endfor %}
+  </section>
+
+  <section>
+    <h2>Hydration, recovery &amp; red flags</h2>
+    <div class="panel">
+      <ul class="check">
+        {% for tip in guide.recovery %}
+        <li>{{ tip }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    <h2>By station / role</h2>
+    <div class="panel">
+      <dl class="station-tips">
+        {% for role_key, tip in guide.station_tips.items() %}
+        <dt>{{ station_roles.get(role_key, role_key|capitalize) }}</dt>
+        <dd>{{ tip }}</dd>
+        {% endfor %}
+      </dl>
+    </div>
+  </section>
+</div>
+{% endblock %}
